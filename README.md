@@ -2,6 +2,9 @@
 
 Portfolio editorial & UI/UX design, dibangun dengan [Astro](https://astro.build).
 
+- **[DESIGN-DIRECTION.md](DESIGN-DIRECTION.md)**: konsep, visual system, mascot, motion, IA, tech stack.
+- **[PLAN.md](PLAN.md)**: fase build, status, open questions, decision log.
+
 ## Commands
 
 | Command           | Fungsi                                      |

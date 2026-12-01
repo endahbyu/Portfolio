@@ -1,0 +1,43 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectGrid from '@/components/ProjectGrid.astro';
+import { getProjects } from '@/lib/projects';
+import { DISCIPLINES, DISCIPLINE_LABEL } from '@/consts';
+
+const groups = await Promise.all(
+  DISCIPLINES.map(async (d) => ({ discipline: d, projects: await getProjects(d) })),
+);
+---
+
+<BaseLayout title="Work" description="Editorial and UI/UX case studies.">
+  <div class="container">
+    <h1 class="title">Work</h1>
+    {
+      groups
+        .filter((g) => g.projects.length > 0)
+        .map((g) => (
+          <section class="group" aria-labelledby={`group-${g.discipline}`}>
+            <h2 id={`group-${g.discipline}`} class="eyebrow">
+              {DISCIPLINE_LABEL[g.discipline]}
+            </h2>
+            <ProjectGrid projects={g.projects} />
+          </section>
+        ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .title {
+    font-size: var(--step-5);
+    padding-block: var(--space-12);
+  }
+
+  .group + .group {
+    margin-top: var(--space-24);
+  }
+
+  .group h2 {
+    margin-bottom: var(--space-8);
+  }
+</style>

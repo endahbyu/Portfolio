@@ -1,0 +1,132 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getProjects } from '@/lib/projects';
+import { DISCIPLINE_LABEL } from '@/consts';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { title, summary, discipline, year, client, role, tags, cover, coverAlt } = project.data;
+const { Content } = await render(project);
+
+const meta = [
+  { label: 'Client', value: client },
+  { label: 'Role', value: role },
+  { label: 'Year', value: String(year) },
+  { label: 'Discipline', value: DISCIPLINE_LABEL[discipline] },
+].filter((m) => m.value);
+---
+
+<BaseLayout title={title} description={summary} image={cover?.src}>
+  <article class="container">
+    <header class="intro grid">
+      <div class="headline">
+        <h1>{title}</h1>
+        <p class="lede">{summary}</p>
+      </div>
+      <dl class="meta">
+        {
+          meta.map((m) => (
+            <div>
+              <dt class="eyebrow">{m.label}</dt>
+              <dd>{m.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    {
+      cover && (
+        <Image class="cover" src={cover} alt={coverAlt ?? ''} widths={[800, 1400, 2000]} sizes="100vw" loading="eager" />
+      )
+    }
+
+    <div class="body prose">
+      <Content />
+    </div>
+
+    {
+      tags.length > 0 && (
+        <ul class="tags" aria-label="Tags">
+          {tags.map((t) => (
+            <li class="eyebrow">{t}</li>
+          ))}
+        </ul>
+      )
+    }
+
+    <p class="back"><a href="/work/">← All work</a></p>
+  </article>
+</BaseLayout>
+
+<style>
+  .intro {
+    padding-block: var(--space-12) var(--space-16);
+    row-gap: var(--space-8);
+  }
+
+  .headline {
+    grid-column: 1 / -1;
+  }
+
+  .meta {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-6);
+    align-content: start;
+  }
+
+  @media (min-width: 60rem) {
+    .headline {
+      grid-column: 1 / span 8;
+    }
+
+    .meta {
+      grid-column: 10 / -1;
+      grid-template-columns: 1fr;
+    }
+  }
+
+  h1 {
+    font-size: var(--step-5);
+  }
+
+  .lede {
+    font-size: var(--step-1);
+    color: var(--color-muted);
+    margin-top: var(--space-6);
+    max-width: 40ch;
+  }
+
+  .cover {
+    width: 100%;
+    border-radius: var(--radius);
+    margin-bottom: var(--space-16);
+  }
+
+  .body {
+    margin-inline: auto;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    list-style: none;
+    padding: 0;
+    margin: var(--space-16) auto 0;
+    max-width: var(--measure);
+  }
+
+  .back {
+    max-width: var(--measure);
+    margin: var(--space-12) auto 0;
+  }
+</style>

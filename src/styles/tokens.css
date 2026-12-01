@@ -1,0 +1,64 @@
+/*
+ * Design tokens — satu sumber untuk warna, type, spacing.
+ * Ganti nilai di sini; komponen cukup refer ke var(--…).
+ */
+:root {
+  color-scheme: light dark;
+
+  /* colour */
+  --color-bg: #f6f4ef;
+  --color-surface: #ece9e1;
+  --color-text: #141414;
+  --color-muted: #5f5c55;
+  --color-line: #d6d2c7;
+  --color-accent: #c2410c;
+
+  /* type */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* fluid type scale (min 360px → max 1440px viewport) */
+  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.94rem);
+  --step-0: clamp(1rem, 0.96rem + 0.19vw, 1.13rem);
+  --step-1: clamp(1.2rem, 1.13rem + 0.34vw, 1.42rem);
+  --step-2: clamp(1.44rem, 1.32rem + 0.58vw, 1.83rem);
+  --step-3: clamp(1.73rem, 1.53rem + 0.98vw, 2.38rem);
+  --step-4: clamp(2.07rem, 1.75rem + 1.6vw, 3.13rem);
+  --step-5: clamp(2.49rem, 1.97rem + 2.57vw, 4.2rem);
+
+  --leading-tight: 1.1;
+  --leading-body: 1.6;
+  --measure: 65ch;
+
+  /* space (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+
+  /* layout — 12-column editorial grid */
+  --grid-columns: 12;
+  --grid-gap: clamp(1rem, 0.6rem + 1.8vw, 2rem);
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
+  --max-width: 90rem;
+
+  --radius: 4px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121211;
+    --color-surface: #1c1c1a;
+    --color-text: #eeebe4;
+    --color-muted: #a29e95;
+    --color-line: #2f2e2b;
+    --color-accent: #fb923c;
+  }
+}

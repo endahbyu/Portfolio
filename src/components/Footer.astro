@@ -1,0 +1,19 @@
+---
+import { SITE } from '@/consts';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="container site-footer">
+  <p>© {year} {SITE.author}</p>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--space-12) var(--space-8);
+    margin-top: var(--space-24);
+    border-top: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: var(--step--1);
+  }
+</style>

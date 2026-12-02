@@ -4,6 +4,7 @@ import { render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getProjects } from '@/lib/projects';
 import { DISCIPLINE_LABEL } from '@/consts';
+import { withBase } from '@/lib/url';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
@@ -61,7 +62,7 @@ const meta = [
       )
     }
 
-    <p class="back"><a href="/work/">← All work</a></p>
+    <p class="back"><a href={withBase('/work/')}>← All work</a></p>
   </article>
 </BaseLayout>
 

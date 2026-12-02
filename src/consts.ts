@@ -6,6 +6,7 @@ export const SITE = {
   locale: 'en_GB',
 };
 
+// Site paths without the base; wrap with withBase() when rendering.
 export const NAV = [
   { href: '/work/', label: 'Work' },
   { href: '/about/', label: 'About' },

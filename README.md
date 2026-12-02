@@ -4,6 +4,7 @@ Portfolio editorial & UI/UX design, dibangun dengan [Astro](https://astro.build)
 
 - **[DESIGN-DIRECTION.md](DESIGN-DIRECTION.md)**: konsep, visual system, mascot, motion, IA, tech stack.
 - **[PLAN.md](PLAN.md)**: fase build, status, open questions, decision log.
+- **[CLAUDE.md](CLAUDE.md)**: aturan kerja untuk Claude (semua pekerjaan di `main`).
 
 ## Commands
 
@@ -23,11 +24,12 @@ src/
 ├── content/projects/      # 1 file .md/.mdx = 1 case study
 ├── assets/projects/       # gambar cover & isi case study (dioptimasi otomatis)
 ├── styles/
-│   ├── tokens.css         # design tokens: colour, type scale, spacing, grid
+│   ├── tokens.css         # design tokens (primitive → semantic → component)
 │   └── global.css         # reset + utilities (.container, .grid, .prose)
 ├── layouts/BaseLayout.astro   # <head>, SEO/OG meta, header, footer
 ├── components/            # Header, Footer, ProjectCard, ProjectGrid
 ├── lib/projects.ts        # helper ambil & urutkan project
+├── lib/url.ts             # withBase(): semua link lewat sini
 └── pages/
     ├── index.astro        # home + featured work
     ├── work/index.astro   # semua project, dikelompokkan per discipline
@@ -61,7 +63,16 @@ Isi case study…
 
 URL-nya otomatis jadi `/work/nama-project/`. Frontmatter yang salah akan gagal saat build, jadi typo ketahuan lebih awal.
 
-## Sebelum deploy
+## Link & base path
 
-- Ganti `site` di `astro.config.mjs` ke domain final (dipakai untuk canonical URL & sitemap).
-- Output-nya static (`dist/`), bisa di-deploy ke Netlify, Vercel, Cloudflare Pages atau GitHub Pages.
+Preview online ada di **https://endahbyu.github.io/Portfolio/** (sub-folder `/Portfolio/`).
+
+- Setiap link internal dan file di `public/` wajib lewat `withBase()` dari `src/lib/url.ts`:
+  `<a href={withBase('/work/')}>`. Jangan tulis `href="/work/"` langsung.
+- Gambar lewat `astro:assets` sudah otomatis ikut base.
+
+## Deploy
+
+- **Preview:** setiap push ke `main` otomatis di-deploy ke GitHub Pages lewat `.github/workflows/deploy-pages.yml`.
+  Setup sekali: repo *Settings → Pages → Source: GitHub Actions*.
+- **VPS (nanti):** build dengan `SITE_URL=https://<domain>` dan `BASE_PATH=/`, lalu Caddy menyajikan `dist/`.

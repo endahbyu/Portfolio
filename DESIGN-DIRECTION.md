@@ -61,35 +61,72 @@ Kontras antara block oranye yang kaku dan mascot line-art yang lentur adalah sig
 
 ## 4. Visual system
 
+### 4.0 Arsitektur token — semantic design system
+
+Semua nilai desain disimpan sebagai **token** dalam **tiga lapis**. Setiap lapis hanya boleh merujuk ke lapis di atasnya.
+
+| Lapis | Isi | Contoh | Boleh dipakai di komponen? |
+|---|---|---|---|
+| **1. Primitive** | Nilai mentah, diberi nama berdasarkan *apa itu* | `--orange-300: #F25A1F`, `--neutral-900`, `--space-10: 40px` | ❌ Tidak |
+| **2. Semantic** | Peran, diberi nama berdasarkan *untuk apa* | `--color-accent: var(--orange-300)`, `--color-text-muted`, `--color-border-default` | ✅ Ya, ini yang utama |
+| **3. Component** | Keputusan khusus satu komponen | `--navbar-height: 48px`, `--cell-padding: var(--space-10)` | ✅ Hanya di komponennya sendiri |
+
+**Simple explanation:** primitive = isi palet cat, semantic = label "cat untuk dinding" / "cat untuk pintu". Kalau nanti warna aksen mau diganti, cukup ubah **satu baris semantic**, dan semua komponen ikut berubah tanpa disentuh.
+
+**Aturan:**
+- Komponen **tidak boleh** memakai primitive atau nilai mentah (`#F25A1F`, `40px`) secara langsung. Selalu lewat token semantic atau component.
+- **Format nama:** `--{kategori}-{peran}-{varian}-{state}`. Contoh: `--color-text-default`, `--color-bg-subtle`, `--color-accent-hover`. Kategori: `color`, `space`, `size`, `font`, `text`, `radius`, `border`, `motion`, `layer`.
+- Token baru hanya dibuat kalau dipakai minimal dua kali, atau kalau mewakili keputusan desain yang jelas.
+- **Penpot memakai struktur yang sama:** token set `primitive` dan `semantic` (plus `component` kalau perlu). Dengan begitu export `design/tokens.json` bisa dipetakan 1:1 ke `src/styles/tokens.css`.
+- Kalau dark mode suatu saat ditambahkan, cukup lapis semantic yang dipetakan ulang. Primitive dan komponen tidak berubah.
+
 ### 4.1 Warna
 
 Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 
-**Netral (mengikuti Mistral):**
+**Primitive — netral (mengikuti Mistral):**
 
-| Token | Nilai | Pemakaian |
+| Primitive | Nilai |
+|---|---|
+| `--neutral-0` | `#FBFBF8` |
+| `--neutral-50` | `#F5F4EF` |
+| `--neutral-100` | `#EBE9E0` |
+| `--neutral-200` | `#E4E3DE` |
+| `--neutral-300` | `#C9C9C4` |
+| `--neutral-600` | `#71717A` |
+| `--neutral-900` | `#18181B` |
+
+**Primitive — ramp oranye (milik sendiri, bukan ramp Mistral):**
+
+| Primitive | Nilai |
+|---|---|
+| `--orange-100` | `#FFB534` |
+| `--orange-200` | `#FF8A2A` |
+| `--orange-300` | **`#F25A1F`** (warna brand) |
+| `--orange-400` | `#D93A12` |
+| `--orange-500` | `#B02A10` |
+
+**Semantic — warna yang dipakai komponen:**
+
+| Semantic | → Primitive | Pemakaian |
 |---|---|---|
-| `--bg` | `#FBFBF8` | Background utama (off-white) |
-| `--bg-alt` | `#F5F4EF` | Section selang-seling, hover sel |
-| `--bg-tertiary` | `#EBE9E0` | Panel, area sekunder |
-| `--fg` | `#18181B` | Teks, titik persimpangan grid, mascot outline |
-| `--muted` | `#71717A` | Teks sekunder, metadata (≈4.6:1 di atas `--bg`, lolos AA) |
-| `--line` | `#E4E3DE` | Hairline grid & border sel |
-| `--line-strong` | `#C9C9C4` | Border yang perlu lebih tegas |
-
-**Ramp oranye (milik sendiri, bukan ramp Mistral):**
-
-| Token | Nilai | Pemakaian |
-|---|---|---|
-| `--orange-100` | `#FFB534` | Block paling terang |
-| `--orange-200` | `#FF8A2A` | Block |
-| `--orange-300` | **`#F25A1F`** | **Warna brand**: block utama, CTA, aksen |
-| `--orange-400` | `#D93A12` | Block gelap |
-| `--orange-500` | `#B02A10` | Block paling gelap, band footer |
+| `--color-bg-default` | `--neutral-0` | Background utama (off-white) |
+| `--color-bg-subtle` | `--neutral-50` | Section selang-seling, hover sel |
+| `--color-bg-muted` | `--neutral-100` | Panel, area sekunder |
+| `--color-text-default` | `--neutral-900` | Teks utama |
+| `--color-text-muted` | `--neutral-600` | Teks sekunder, metadata (≈4.6:1 di atas bg, lolos AA) |
+| `--color-border-default` | `--neutral-200` | Hairline grid & border sel |
+| `--color-border-strong` | `--neutral-300` | Border yang perlu lebih tegas |
+| `--color-grid-dot` | `--neutral-900` | Titik 4px di persimpangan grid |
+| `--color-accent` | `--orange-300` | CTA, aksen kecil |
+| `--color-block-1` … `--color-block-5` | `--orange-100` … `--orange-500` | Block oranye & band footer |
+| `--color-mascot-line` | `--neutral-900` | Outline mascot |
+| `--color-focus` | `--neutral-900` | Focus ring |
 
 - Oranye **hanya** untuk block, band footer, CTA, dan aksen kecil. Tidak dipakai untuk teks body.
 - Kontras ramp dicek ulang saat desain di Penpot dan masih bisa di-fine-tune.
 - Gambar mockup case study boleh berwarna.
+- Tipografi, spacing, modul, dan motion di bagian berikutnya mengikuti arsitektur yang sama: nilainya jadi primitive, lalu dipakai lewat token semantic (misalnya `--text-display`, `--space-section`, `--size-module`, `--motion-duration-fast`).
 
 ### 4.2 Grid & block — persis sistem Mistral
 
@@ -106,7 +143,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 - **Navbar:** tinggi 48px, border bawah 1px, divider 1px di antara item.
 
 **Grid yang terlihat** (persis Mistral, tidak ada pola grid di seluruh background):
-- **Hairline solid 1px** warna `--line` di batas kolom dan sel.
+- **Hairline solid 1px** warna `--color-border-default` di batas kolom dan sel.
 - **Titik hitam 4×4px** di persimpangan garis tertentu. Titik ini muncul dengan fade-in saat halaman dimuat.
 - **Section dan kartu berupa sel ber-border yang saling menempel** (border yang bertemu "collapse", tidak dobel).
 - **Tidak ada hover oranye** di grid.
@@ -342,9 +379,9 @@ Menu: **Home · Work · UI Exploration · About · Contact**
 | Analytics | Plausible / Umami | Lihat project mana yang paling dilihat |
 
 **Base path:**
-- Di GitHub Pages situsnya tinggal di sub-folder `/Portfolio/`. Jadi `astro.config.mjs` memakai `site: 'https://endahbyu.github.io'` + `base: '/Portfolio'`.
-- **Semua link internal dan path aset** (gambar, `.riv`, font) wajib lewat helper base (`import.meta.env.BASE_URL`), jangan hardcode `/`.
-- Saat pindah ke VPS dengan domain sendiri, cukup ganti `site` dan `base: '/'`.
+- Di GitHub Pages situsnya tinggal di sub-folder `/Portfolio/`. `astro.config.mjs` membaca `SITE_URL` dan `BASE_PATH` dari environment, dengan default `https://endahbyu.github.io` + `/Portfolio`.
+- **Semua link internal dan file di `public/`** (`.riv`, favicon, dll.) wajib lewat `withBase()` dari `src/lib/url.ts`. Jangan hardcode `/`. Gambar lewat `astro:assets` sudah otomatis ikut base.
+- Saat pindah ke VPS dengan domain sendiri, cukup set `SITE_URL=https://<domain>` dan `BASE_PATH=/` di workflow deploy.
 
 **Prinsip islands:** halaman default-nya nol JavaScript. Island interaktif dimuat per komponen, dan yang di bawah fold dimuat saat terlihat (`client:visible`).
 
@@ -373,9 +410,10 @@ src/
     projects/*.mdx
     exploration/*.mdx
   content.config.ts  schema frontmatter
-  scripts/     motion tokens, reduced-motion helper, base-path helper
+  lib/         url.ts (withBase), projects.ts
+  scripts/     motion tokens, reduced-motion helper
   styles/
-    tokens.css   warna, modul, spacing, tipografi, motion
+    tokens.css   primitive → semantic → component (lihat 4.0)
     global.css   reset + utilities
   assets/      gambar case study (dioptimasi astro:assets)
 public/

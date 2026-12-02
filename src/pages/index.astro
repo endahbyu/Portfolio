@@ -2,6 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProjectGrid from '@/components/ProjectGrid.astro';
 import { getFeaturedProjects } from '@/lib/projects';
+import { withBase } from '@/lib/url';
 
 const featured = await getFeaturedProjects();
 ---
@@ -15,7 +16,7 @@ const featured = await getFeaturedProjects();
   <section class="container" aria-labelledby="selected-work">
     <h2 id="selected-work" class="eyebrow section-title">Selected work</h2>
     <ProjectGrid projects={featured} />
-    <p class="more"><a href="/work/">All work →</a></p>
+    <p class="more"><a href={withBase('/work/')}>All work →</a></p>
   </section>
 </BaseLayout>
 

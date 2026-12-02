@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { DISCIPLINE_LABEL } from '@/consts';
+import { withBase } from '@/lib/url';
 
 interface Props {
   project: CollectionEntry<'projects'>;
@@ -12,7 +13,7 @@ const { title, summary, discipline, year, cover, coverAlt } = project.data;
 ---
 
 <article class="card">
-  <a href={`/work/${project.id}/`}>
+  <a href={withBase(`/work/${project.id}/`)}>
     <div class="media">
       {cover && <Image src={cover} alt={coverAlt ?? ''} widths={[480, 800, 1200]} sizes="(min-width: 60rem) 33vw, 100vw" />}
     </div>

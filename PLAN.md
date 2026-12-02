@@ -23,7 +23,7 @@
 |---|---|---|
 | 0 | Setup project (Astro) | ✅ (deploy preview belum ada) |
 | D | **Desain + design system di Penpot (oleh Endah)**, mengikuti arah baru | 🚧 |
-| 1 | Foundation: token, modul grid Mistral, navbar, base path, deploy preview GitHub Pages | ⏸ menunggu fase D (base path & deploy bisa duluan) |
+| 1 | Foundation: token, modul grid Mistral, navbar, base path, deploy preview GitHub Pages | 🚧 base path & deploy selesai; token menunggu fase D |
 | 2 | Layout: footer band, BlockStack, GridDots, page transition | ⏳ |
 | 3 | Konten statis semua halaman | ⏳ |
 | 4 | UI Exploration: grid live components + pop up | ⏳ |
@@ -76,10 +76,10 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 
 | Item | File | Status |
 |---|---|---|
-| Base path: `site: 'https://endahbyu.github.io'`, `base: '/Portfolio'` | `astro.config.mjs` | ⏳ bisa duluan |
-| Helper base path untuk semua link & aset (tidak ada `/` hardcode) | `src/scripts/`, `src/consts.ts` | ⏳ bisa duluan |
-| Workflow deploy GitHub Pages (push ke `main` → build → publish) | `.github/workflows/deploy-pages.yml` | ⏳ bisa duluan |
-| Design tokens: warna netral + ramp oranye, modul 120/60, spacing 4px, type scale, motion | `src/styles/tokens.css` | ⏳ ganti dari placeholder |
+| Base path dari env `SITE_URL` / `BASE_PATH` (default `https://endahbyu.github.io` + `/Portfolio`) | `astro.config.mjs` | ✅ |
+| Helper `withBase()` / `stripBase()`, semua link & aset sudah lewat helper | `src/lib/url.ts` | ✅ |
+| Workflow deploy GitHub Pages (push ke `main` → build → publish) | `.github/workflows/deploy-pages.yml` | ✅ |
+| Design tokens **3 lapis (primitive → semantic → component)**: warna netral + ramp oranye, modul 120/60, spacing 4px, type scale, motion | `src/styles/tokens.css` | ⏳ ganti dari placeholder |
 | Reset + kelas tipografi (`display`, `h2`, `eyebrow`, dll.) | `src/styles/global.css` | ⏳ |
 | Motion tokens untuk JS (ease, durasi, spring) | `src/scripts/motion.ts` | ⏳ |
 | Font Geist Sans + Geist Mono (Astro Fonts API) | `astro.config.mjs`, `BaseLayout.astro` | ⏳ |
@@ -91,8 +91,10 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 **Langkah manual oleh Endah (sekali saja):** di GitHub, buka *Settings → Pages → Build and deployment → Source* dan pilih **GitHub Actions**. Repo sudah public, jadi Pages gratis.
 
 **Cek wajib:**
-- [ ] `npm run build` lolos (sudah termasuk `astro check`)
-- [ ] Preview di `endahbyu.github.io/Portfolio/` jalan: CSS, gambar, dan link tidak 404
+- [x] `npm run build` lolos (sudah termasuk `astro check`)
+- [x] Build dengan base `/Portfolio` dites di browser lokal: CSS, link nav, case study, dan 404 tidak ada yang 404
+- [ ] Preview online di `endahbyu.github.io/Portfolio/` jalan (setelah Pages diaktifkan)
+- [ ] Komponen tidak memakai primitive atau nilai mentah secara langsung (lihat DESIGN-DIRECTION.md §4.0)
 - [ ] Cek visual di browser (desktop + mobile)
 
 **Definition of done:** token disetujui, grid dan navbar disetujui secara visual, build lolos, preview online jalan.
@@ -210,7 +212,7 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 4 | Domain final untuk tahap VPS? | 9 |
 
 **Sudah terjawab (2026-12-02):**
-- `--muted` → `#71717A` (ikut Mistral, lolos AA).
+- Warna teks sekunder (`--color-text-muted`) → `#71717A` (ikut Mistral, lolos AA).
 - Kategori karya → **UI/UX · Web · Editorial** (editorial ikut tampil).
 - Tailwind → tidak dipakai; CSS variables + scoped style.
 - `site` → GitHub Pages (`endahbyu.github.io`, base `/Portfolio`) dulu, domain final saat pindah ke VPS.
@@ -253,3 +255,5 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-02 | **Preview di GitHub Pages** (`/Portfolio/` base path) dulu; VPS setelah fix | Endah belum mau langsung pakai VPS |
 | 2026-12-02 | `act` hanya dipakai saat mengubah workflow GitHub Actions | Tidak perlu di alur harian |
 | 2026-12-02 | **Semua pekerjaan di branch `main`**; branch baru hanya dengan persetujuan Endah | Request Endah |
+| 2026-12-02 | **Semantic design system**: token 3 lapis (primitive → semantic → component), komponen hanya memakai semantic/component; struktur yang sama di Penpot | Terstruktur, rapi, mudah di-maintain; ganti warna cukup satu baris |
+| 2026-12-02 | Base path lewat env `SITE_URL` / `BASE_PATH` + helper `withBase()` | Pindah GitHub Pages → VPS cukup ganti env, tanpa ubah kode |

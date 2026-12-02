@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { withBase } from '@/lib/url';
 ---
 
 <BaseLayout title="Not found">
   <div class="container">
     <h1 class="title">Page not found</h1>
-    <p><a href="/">← Back home</a></p>
+    <p><a href={withBase('/')}>← Back home</a></p>
   </div>
 </BaseLayout>
 

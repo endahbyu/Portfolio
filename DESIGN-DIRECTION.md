@@ -135,7 +135,7 @@ Karakter blob putih berbentuk lonjong dengan outline hitam tebal, mata dua titik
 
 ### Produksi
 
-- Gambar ulang mascot sebagai **vektor** (Figma/Illustrator), **dipisah per layer**: badan, mata kiri, mata kanan, kacamata, tiap tangan, tiap kaki, bayangan.
+- Gambar ulang mascot sebagai **vektor** (Penpot/Illustrator), **dipisah per layer**: badan, mata kiri, mata kanan, kacamata, tiap tangan, tiap kaki, bayangan.
 - Animasi di **Rive** pakai **State Machine** dengan input dari kode: `pointerX`, `pointerY`, `isHover`, `click`, `page`, `idleTime`.
 - Fallback: SVG statis untuk `prefers-reduced-motion` dan kalau Rive gagal dimuat.
 

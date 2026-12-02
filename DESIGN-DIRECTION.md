@@ -1,32 +1,48 @@
 # Portfolio — Design Direction
 
-> Dokumen acuan untuk portfolio UI/UX + design exploration milik Endah Liyusliha.
+> Dokumen acuan untuk portfolio UI/UX + editorial design milik Endah Liyusliha.
 > Semua keputusan desain dan teknis merujuk ke sini. Update dokumen ini kalau ada keputusan baru.
+> Versi ini hasil sesi brainstorming 2026-12-02 dan menggantikan konsep "Sketchbook monokrom".
 
 ---
 
 ## 1. Tujuan
 
-- **Target:** diterima kerja di **studio kreatif**.
-- **Fokus:** creativity, exploration, animation, interactivity.
+- **Target utama:** diterima kerja di **studio kreatif**.
+- **Target kedua:** **klien freelance**.
+- **Kalau dua target ini "berebut"** (urutan section, isi hero, CTA), **studio yang menang**. Klien dilayani lewat section **Services** dan CTA *Work with me* yang jelas.
 - **Yang harus ditangkap visitor dalam 30–60 detik:**
-  1. Lo bisa bikin UX yang terstruktur (case study).
-  2. Lo punya craft di motion dan interaksi (situsnya sendiri adalah buktinya).
-  3. Lo punya personality (mascot).
-- **Prinsip utama:** efek nggak boleh menghalangi konten. Work selalu bisa diakses dalam 1 klik.
+  1. Kamu bisa bikin UX yang terstruktur (case study).
+  2. Kamu punya craft di UI, motion, dan interaksi (live components dan situsnya sendiri adalah buktinya).
+  3. Kamu punya personality (mascot).
+  4. Untuk klien: kamu bisa bantu apa, dan cara menghubungimu.
+- **Prinsip utama:** efek tidak boleh menghalangi konten. Work selalu bisa diakses dalam 1 klik.
+- **Bahasa situs:** English.
 
 ---
 
 ## 2. Konsep besar
 
-### "Sketchbook seorang designer"
+### Grid yang rapi, mascot yang hidup
 
-Editorial monokrom yang rapi, dihidupkan oleh mascot yang lucu, malas, dan relatable.
+Konsepnya **hybrid**. Setiap referensi punya peran yang jelas:
 
-> **Rapi di struktur, nakal di interaksi.**
-> **Layout tenang, mascot yang berisik.**
+| Peran | Referensi | Dipakai untuk |
+|---|---|---|
+| **Tulang punggung** | [mistral.ai](https://mistral.ai/) | Sistem grid modul, block warna, hairline, ritme tipografi, di seluruh situs |
+| **Aksen** | [paper.design/mono](https://paper.design/mono) | Canvas grid di preloader, 404, dan hover state; kanvas kartu draggable di About dan 404 |
+| **Work** | [labs.griflan.com](https://labs.griflan.com/) | Globe tak berujung yang dijelajahi |
+| **UI Exploration** | [bencho.dev](https://bencho.dev/) | Galeri live components + pop up untuk mencoba |
+| **Identitas** | Mascot sendiri | Line-art blob berkacamata yang hidup di atas block oranye |
 
-Layout, grid, dan tipografi sengaja kalem dan sistematis. Semua humor dan kejutan datang dari mascot dan micro-interaction. Kontras inilah yang bikin situs ini diingat.
+> **Sistemnya kaku dan presisi, mascot-nya lentur dan ekspresif.**
+
+Kontras antara block oranye yang kaku dan mascot line-art yang lentur adalah signature situs ini.
+
+**Pembeda dari Mistral** (supaya tidak terlihat seperti clone):
+1. Shade oranye sendiri, sedikit lebih "burnt" (lihat 4.1).
+2. Mascot sebagai pusat identitas.
+3. Tipografi Geist, bukan font Mistral.
 
 ---
 
@@ -34,13 +50,12 @@ Layout, grid, dan tipografi sengaja kalem dan sistematis. Semua humor dan kejuta
 
 | Sifat | Artinya di situs |
 |---|---|
-| **Playful** | Mascot bereaksi ke kursor, klik, dan halaman. Ada easter egg kecil. |
-| **Crafted** | Grid presisi, hairline 1px, spacing konsisten, label editorial. |
-| **Curious** | Playground terasa seperti meja kerja: bisa diacak, di-drag, dieksplor. |
-| **Honest & relaxed** | Copy santai, nggak korporat. Mascot rebahan dan males-malesan, tapi kerjanya serius. |
-| **Tactile** | Button terasa ditekan, kartu punya bobot waktu dilempar. |
+| **Playful** | Mascot bereaksi ke kursor, klik, dan halaman. 404 berisi game kecil. |
+| **Crafted** | Grid modul presisi, hairline 1px, live components yang terasa matang. |
+| **Curious** | Work dijelajahi seperti globe; UI Exploration bisa langsung dicoba. |
+| **Cute & relaxed** | Copy santai, tidak korporat. Mascot cute dan santai, tapi kerjanya serius. |
 
-**Tone of voice:** santai, singkat, sedikit jenaka, tetap profesional di case study. Bahasa situs: **English** (target studio internasional).
+**Tone of voice:** santai, singkat, sedikit jenaka, tetap profesional di case study.
 
 ---
 
@@ -48,75 +63,116 @@ Layout, grid, dan tipografi sengaja kalem dan sistematis. Semua humor dan kejuta
 
 ### 4.1 Warna
 
-Monokrom. Hampir satu warna. "Warna" datang dari gerak, bentuk, dan kontras.
+Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
+
+**Netral (mengikuti Mistral):**
 
 | Token | Nilai | Pemakaian |
 |---|---|---|
-| `--bg` | `#FAFAF7` (off-white) | Background utama |
-| `--fg` | `#0A0A0A` | Teks, garis, elemen, mascot outline |
-| `--muted` | `#6B6B6B` | Label sekunder, metadata |
-| `--line` | `#0A0A0A` @ 12% | Hairline grid & divider |
-| `--surface` | `#FFFFFF` | Kartu playground, panel |
-| `--invert-bg` / `--invert-fg` | `#0A0A0A` / `#FAFAF7` | Section kontras, hover state, cursor |
+| `--bg` | `#FBFBF8` | Background utama (off-white) |
+| `--bg-alt` | `#F5F4EF` | Section selang-seling, hover sel |
+| `--bg-tertiary` | `#EBE9E0` | Panel, area sekunder |
+| `--fg` | `#18181B` | Teks, titik persimpangan grid, mascot outline |
+| `--muted` | `#71717A` | Teks sekunder, metadata (≈4.6:1 di atas `--bg`, lolos AA) |
+| `--line` | `#E4E3DE` | Hairline grid & border sel |
+| `--line-strong` | `#C9C9C4` | Border yang perlu lebih tegas |
 
-- Gambar mockup case study boleh berwarna. Itu satu-satunya sumber warna, jadi biarkan karya yang "bersuara".
-- Dark mode: **tidak di fase awal.** Brand-nya putih-hitam. Bisa jadi easter egg nanti (misal mascot "matiin lampu").
+**Ramp oranye (milik sendiri, bukan ramp Mistral):**
 
-### 4.2 Tipografi — Geist family (free, commercial use OK)
+| Token | Nilai | Pemakaian |
+|---|---|---|
+| `--orange-100` | `#FFB534` | Block paling terang |
+| `--orange-200` | `#FF8A2A` | Block |
+| `--orange-300` | **`#F25A1F`** | **Warna brand**: block utama, CTA, aksen |
+| `--orange-400` | `#D93A12` | Block gelap |
+| `--orange-500` | `#B02A10` | Block paling gelap, band footer |
+
+- Oranye **hanya** untuk block, band footer, CTA, dan aksen kecil. Tidak dipakai untuk teks body.
+- Kontras ramp dicek ulang saat desain di Penpot dan masih bisa di-fine-tune.
+- Gambar mockup case study boleh berwarna.
+
+### 4.2 Grid & block — persis sistem Mistral
+
+**Modul:**
+
+| | Desktop (≥ 1024px) | Mobile (< 1024px) |
+|---|---|---|
+| **Modul makro** | **120px** (1440px = 12 modul) | **60px** |
+| **Kolom samping** | 1 modul di kiri dan kanan, masing-masing dengan hairline di sisi dalam | 1 modul di kiri saja |
+| **Padding konten di dalam section** | 40px | 16px |
+
+- **Spacing mikro:** kelipatan **4px**. Nilai yang sering dipakai: 16, 24, 40, 80, 120, 160.
+- **Padding section:** 160px (section besar) atau 80px.
+- **Navbar:** tinggi 48px, border bawah 1px, divider 1px di antara item.
+
+**Grid yang terlihat** (persis Mistral, tidak ada pola grid di seluruh background):
+- **Hairline solid 1px** warna `--line` di batas kolom dan sel.
+- **Titik hitam 4×4px** di persimpangan garis tertentu. Titik ini muncul dengan fade-in saat halaman dimuat.
+- **Section dan kartu berupa sel ber-border yang saling menempel** (border yang bertemu "collapse", tidak dobel).
+- **Tidak ada hover oranye** di grid.
+
+**Block oranye:**
+- Ukurannya **1 modul penuh** (120px; 60px di mobile), plus setengah block (60px).
+- Ada juga block yang diputar 45° menjadi diamond.
+- Block ditumpuk dari bawah dan menempel ke grid.
+- Di hero, block muncul satu per satu saat halaman dimuat (lihat bagian 6).
+
+**Canvas grid (aksen ala Paper Mono)** hanya muncul di preloader, 404, dan hover state tertentu. Font Geist Pixel ikut dipakai di area ini.
+
+### 4.3 Tipografi — Geist family (free, commercial use OK)
 
 | Font | Peran |
 |---|---|
-| **Geist Sans** | Heading, body, UI. Variable font, jadi weight bisa dianimasikan. |
-| **Geist Mono** | Label editorial (`(01) Selected Work`, `[05]`), metadata, title bar kartu playground, angka. |
-| **Geist Pixel** | Cadangan untuk aksen khusus: easter egg, loading, 404, label playground. Hemat, jangan jadi gaya utama. |
+| **Geist Sans** | Heading (weight 500) dan body |
+| **Geist Mono** | Eyebrow / label: 13px, uppercase, sedikit tracking |
+| **Geist Pixel** | Hanya di preloader dan 404 |
 
-**Skala (awal, bisa disesuaikan):**
+**Skala** (ritme ukuran meminjam Mistral):
 
-| Token | Ukuran | Pemakaian |
-|---|---|---|
-| `display` | clamp(56px, 9vw, 144px), tracking -0.04em | Nama / hero |
-| `h1` | clamp(40px, 5vw, 72px) | Judul halaman |
-| `h2` | clamp(28px, 3vw, 40px) | Judul section |
-| `body-l` | 20px / 1.5 | Intro |
-| `body` | 16px / 1.6 | Teks umum |
-| `label` | 12px mono, uppercase opsional | Label & metadata |
+| Token | Ukuran / line-height | Tracking | Pemakaian |
+|---|---|---|---|
+| `display` | 96/96 desktop, 40/48 mobile | -0.02em | Hero |
+| `h2` | 56/60 | -0.01em | Judul section |
+| `h2-sm` | 44/52 | -0.01em | Judul section kecil |
+| `h3` | 32/40 | — | Judul kartu |
+| `h4` | 24/32 | — | Heading lain |
+| `body-l` | 20/28 | -0.02em | Intro |
+| `body` | 16/24 | -0.01em | Teks umum |
+| `eyebrow` | 13/20 Geist Mono, uppercase | +0.02em | Label section, metadata |
 
-Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />`): self-hosted, preload otomatis, fallback metrics otomatis (mengurangi layout shift).
-
-### 4.3 Grid & layout — ref: helloprokhorov.com
-
-- Grid editorial **3 kolom** di desktop (kiri: info/sosial/nav, tengah: konten, kanan: meta/kontak). Di tablet 2 kolom, di mobile 1 kolom.
-- Hairline 1px kelihatan sebagai elemen desain, bukan cuma pembatas.
-- Penomoran editorial: `(01)`, `[05]`, `01 — 05`.
-- Spacing pakai skala 4px: `4, 8, 12, 16, 24, 32, 48, 64, 96, 128`.
-- Side gutter mobile minimal 16px.
+Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />`): self-hosted, preload otomatis, fallback metrics otomatis.
 
 ### 4.4 Komponen kunci
 
 | Komponen | Referensi | Spesifikasi |
 |---|---|---|
-| **Button** | mtioon.com | Pill tebal dengan kedalaman 3D (shadow bawah solid). Waktu ditekan: `translateY` turun + shadow mengecil, terasa fisik. Varian: **solid hitam** & **outline**. Focus ring jelas. |
-| **Section marker / progress** | brettmcm.com | Indikator vertikal di kiri, aktif sesuai section yang sedang dibaca. Klik untuk lompat. Dipakai di Home dan halaman case study. |
-| **Playground card** | paper.design/mono | Kartu bergaya "window": title bar mono + tombol ×, border tipis, di atas kanvas grid. Bisa di-drag, dilempar (inertia), dan tumpang tindih (yang diklik naik ke atas). |
-| **Work gallery** | labs.griflan.com | Galeri imersif: hover/scroll memunculkan gambar yang mengikuti kursor, transisi halus (shared element) ke halaman case study. |
-| **Mascot** | mindmarket.com | Lihat bagian 5. |
-| **Cursor** | Custom (opsional) | Lingkaran kecil hitam, membesar dengan label di atas item interaktif ("View", "Drag"). Mati otomatis di perangkat touch. |
+| **Navbar** | mistral.ai | Tinggi 48px, sel-sel ber-divider 1px, logo di sel selebar 1 modul. |
+| **Sel / kartu** | mistral.ai | Sel ber-border hairline, sudut tajam, padding 40px (16–24px di mobile), saling menempel. |
+| **Block stack** | mistral.ai | Tumpukan block oranye selebar modul, dipakai di hero dan sebagai "sofa" mascot. |
+| **Sticky side nav** | mistral.ai (feature nav) | Kolom kiri yang sticky di case study, berfungsi sebagai section marker. |
+| **Globe Work** | labs.griflan.com | Lihat 7.2. |
+| **UI Exploration cell + pop up** | bencho.dev | Lihat 7.4. |
+| **Kanvas draggable** | paper.design/mono | Kartu yang bisa di-drag dengan inertia. Dipakai di About dan 404. |
+| **Footer band** | mistral.ai | Garis-garis horizontal penuh dari ramp oranye. |
+| **Mascot** | — | Lihat bagian 5. |
 
 ---
 
 ## 5. Mascot
 
-Karakter blob putih berbentuk lonjong dengan outline hitam tebal, mata dua titik, tangan dan kaki panjang yang lentur. **Ditambah kacamata.** Gayanya line-art hitam putih yang sama dengan sistem visual, jadi mascot adalah bagian dari brand, bukan tempelan.
+Desain **sendiri**: blob putih lonjong dengan **outline hitam** (line-art), mata dua titik, tangan dan kaki panjang yang lentur, dan **kacamata** sebagai ciri utama. Warnanya **hitam atau putih saja**, tidak oranye. Mascot ini **bukan pixel art**.
 
-**Kepribadian:** santai, sedikit malas, penasaran, gampang kaget.
+**Kepribadian:** cute, santai, penasaran, gampang kaget.
+
+Mascot **hidup di atas dan di sekitar block oranye**: duduk di atasnya, mendorongnya, memanjat tumpukan, atau mengintip dari baliknya. Block-nya ikut bereaksi, misalnya bergeser saat didorong atau jatuh saat mascot diklik.
 
 ### Behavior
 
 | State | Pemicu | Gerakan |
 |---|---|---|
 | Idle | Default | Napas pelan, kedip acak, sesekali benerin kacamata |
-| Look | Gerak kursor | Mata (dan kacamata) ngikutin kursor |
-| Hover | Kursor di atas mascot | Kaget kecil / nengok |
+| Look | Gerak kursor | Mata (dan kacamata) mengikuti kursor |
+| Hover | Kursor di atas mascot | Kaget kecil / nengok, **lalu malu-malu atau melambai** |
 | Click | Klik mascot | Reaksi lucu (guling, lompat), beberapa variasi acak |
 | Bored | Tidak ada interaksi ±10 detik | Rebahan / main laptop |
 | Scroll | Scroll cepat | Ikut "kebawa" (squash & stretch) |
@@ -125,19 +181,23 @@ Karakter blob putih berbentuk lonjong dengan outline hitam tebal, mata dua titik
 
 | Halaman | Pose |
 |---|---|
-| Home (hero) | Duduk / rebahan di sofa main laptop, bereaksi ke kursor |
-| Work | Mengintip dari pinggir galeri |
-| Playground | Nongkrong di atas salah satu kartu, ikut kebawa kalau kartunya di-drag |
-| About | Pose "foto profil", pakai kacamata |
+| Home (hero) | Rebahan **di atas tumpukan block oranye** sambil main laptop, bereaksi ke kursor. Saat diklik, mendorong atau menjatuhkan satu block. |
+| Work | Mengintip dari pinggir layar, ikut miring saat globe diputar |
+| UI Exploration | Nongkrong di atas salah satu sel, ikut "mencoba" komponen yang sedang di-hover |
+| About | Pose "foto profil" dengan kacamata, plus nongkrong di atas kartu di section kanvas draggable |
 | Contact | Pegang/lempar amplop atau melambai |
 | Loading | Guling-guling (pose lutut dipeluk) |
-| 404 | Tengkurap lemas di sofa |
+| 404 | Tengkurap lemas di sofa, **bangun** saat game selesai |
 
 ### Produksi
 
-- Gambar ulang mascot sebagai **vektor** (Penpot/Illustrator), **dipisah per layer**: badan, mata kiri, mata kanan, kacamata, tiap tangan, tiap kaki, bayangan.
-- Animasi di **Rive** pakai **State Machine** dengan input dari kode: `pointerX`, `pointerY`, `isHover`, `click`, `page`, `idleTime`.
-- Fallback: SVG statis untuk `prefers-reduced-motion` dan kalau Rive gagal dimuat.
+- **Endah** menggambar mascot sebagai vektor, dipisah per layer (badan, mata kiri, mata kanan, kacamata, tiap tangan, tiap kaki, bayangan), lalu membuat animasinya di **Rive** (lewat Rive CLI di Mac).
+- **Kontrak Rive ↔ kode:**
+  - State machine bernama **`Mascot`**.
+  - Input: `pointerX`, `pointerY`, `isHover`, `click`, `page`, `idleTime`.
+- **Claude** menyambungkan input tersebut dari kode.
+- **Fallback:** SVG statis untuk `prefers-reduced-motion` dan saat Rive gagal dimuat.
+- Mascot diberi `aria-hidden` karena dekoratif.
 
 ---
 
@@ -147,7 +207,7 @@ Karakter blob putih berbentuk lonjong dengan outline hitam tebal, mata dua titik
 |---|---|
 | **Purposeful** | Setiap animasi punya alasan: arahkan perhatian, kasih feedback, atau sambungkan konteks. |
 | **Snappy UI, bouncy mascot** | UI cepat dan tegas, mascot elastis dan ekspresif. |
-| **Physical** | Drag pakai inertia, button punya tekanan, kartu punya bobot. |
+| **Physical** | Drag pakai inertia, kartu punya bobot. |
 | **Interruptible** | Animasi bisa dipotong user kapan saja, tidak mengunci interaksi. |
 
 **Token motion:**
@@ -156,45 +216,66 @@ Karakter blob putih berbentuk lonjong dengan outline hitam tebal, mata dua titik
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Masuk, reveal |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Page transition |
-| `--spring-ui` | stiffness 400, damping 30 | Button, hover |
-| `--spring-playful` | stiffness 200, damping 12 | Mascot, kartu playground |
+| `--spring-ui` | stiffness 400, damping 30 | Hover, pop up |
+| `--spring-playful` | stiffness 200, damping 12 | Mascot, kartu draggable |
 | `--dur-fast` | 150ms | Hover, press |
 | `--dur-base` | 300ms | Reveal komponen |
 | `--dur-slow` | 600–900ms | Page transition, hero |
 
+**Urutan pembuka (kunjungan pertama):**
+1. **Preloader:** maksimal ±1.5 detik, hanya di kunjungan pertama. Tampilannya canvas grid + teks Geist Pixel + mascot guling-guling.
+2. **Hero:** block oranye muncul satu per satu dari bawah.
+3. Titik persimpangan grid fade-in.
+4. Mascot "mendarat" di atas block.
+
 **Aturan wajib:**
-- `prefers-reduced-motion`: matikan smooth scroll, parallax, dan gerak besar. Ganti dengan fade. Mascot tampil diam (SVG statis).
-- Preloader maksimal ±1.5 detik, dan hanya di kunjungan pertama.
+- `prefers-reduced-motion`: semua langsung tampil tanpa animasi, globe tidak melayang sendiri, mascot berupa SVG statis.
 - Animasi cuma `transform` dan `opacity` sebisa mungkin.
 
 ---
 
 ## 7. Information architecture
 
-Menu: **Home · Work · Playground · About · Contact**
+Menu: **Home · Work · UI Exploration · About · Contact**
 
 ```
-/                 Home
-/work             Work gallery
-/work/[slug]      Case study
-/playground       Kanvas eksplorasi (kartu bisa di-drag)
-/about            Tentang Endah
-/contact          Kontak
-/404              Mascot rebahan
+/                          Home
+/work                      Globe (fallback: grid list)
+/work/[slug]               Case study
+/ui-exploration            Grid live components
+/ui-exploration/[slug]     Grid + pop up komponen terbuka (halaman statis sungguhan)
+/about                     Tentang Endah
+/contact                   Kontak
+/404                       Game menyusun block
 ```
 
-### Home
-1. Hero: nama, positioning satu kalimat, mascot interaktif, CTA (View work / Get in touch).
-2. `(01) Selected Work`: 3–4 project unggulan.
-3. `(02) Playground`: teaser beberapa kartu, link ke Playground.
-4. `(03) About`: ringkasan singkat + foto/mascot.
-5. `(04) Contact`: CTA + email + sosial.
-- Section marker di kiri.
+### 7.1 Home
+1. **Hero:**
+   - Headline besar di tengah.
+   - Tumpukan block oranye di kiri-kanan bawah, dengan mascot rebahan di atasnya.
+   - CTA *View work* / *Work with me*.
+2. **Selected Work:** 3–4 case study dalam sel ber-border, dengan link ke globe Work.
+3. **Services:** UI/UX Design · Web Design · Editorial Design, dalam tiga sel sejajar.
+4. **UI Exploration teaser:** 2–3 live components yang bisa langsung dicoba.
+5. **About snippet** + mascot.
+6. **Contact:** CTA + email (klik untuk copy), lalu footer dengan band oranye bergaris.
 
-### Work
-- Galeri imersif ala Griflan Labs, filter ringan (opsional): `Product`, `Web`, `Mobile`.
+### 7.2 Work — globe ala Griflan
+- **Bentuk:** dinding tile yang "dibungkus" ke permukaan bola raksasa, dilihat dari depan. Proyeksinya orthographic, baris mengikuti garis lintang, dan tile memudar saat bergulir ke tepi.
+- **Tak berujung:** berputar terus ke kiri/kanan dan atas/bawah. Satu project bisa muncul beberapa kali, dan duplikatnya dijauhkan satu sama lain.
+- **Isi:** case study (cluster besar) + item UI Exploration (cluster kecil), supaya tile unik cukup banyak.
+- **Navigasi:**
+  - Drag dengan inertia.
+  - Scroll vertikal; horizontal / shift+scroll untuk memutar.
+  - Keyboard: arrow keys, PageUp/Down, Home/End.
+  - Tidak ada zoom.
+  - Saat diam, globe melayang pelan ke arah terakhir (mati saat reduced-motion).
+- **Kategori** (UI/UX · Web · Editorial) ada di menu. Memilih project dari menu "menerbangkan" globe ke project itu.
+- **Klik case study:** tile terbang ke halaman case study (shared element). **Klik UI Exploration:** membuka pop up yang sama dengan halaman UI Exploration.
+- **Tampilan:** tema terang, garis lintang/bujur memakai warna hairline.
+- **Fallback:** grid list biasa (dengan filter kategori) untuk mobile lemah, `prefers-reduced-motion`, dan browser tanpa WebGL.
 
-### Case study (template)
+### 7.3 Case study (template)
 1. Hero: judul, cover, role, timeline, tools, tim.
 2. Overview: konteks & masalah.
 3. Process: riset → insight → flow → wireframe → iterasi.
@@ -203,20 +284,38 @@ Menu: **Home · Work · Playground · About · Contact**
 6. Outcome / impact.
 7. Reflection.
 8. Next project.
-- Section marker di kiri, progress membaca.
 
-### Playground
-- Kanvas grid penuh, kartu tersebar dan bisa di-drag/dilempar.
-- Klik kartu → buka detail (modal/window yang membesar).
-- Filter tag: `motion`, `3D`, `type`, `UI concept`, `interactive`.
-- Tombol "Tidy up" untuk merapikan kartu jadi grid.
-- Di mobile: jadi list/masonry yang bisa di-swipe (drag bebas tidak nyaman di layar kecil).
+**Layout:** sticky nav di kiri (section marker, ala feature nav Mistral), konten bertumpuk dalam sel ber-border di kanan.
 
-### About
+### 7.4 UI Exploration — ala bencho.dev, pakai grid Mistral
+**Grid:**
+- **3 kolom sel seragam** (tinggi sama, ±400×480px) di area tengah. Di mobile jadi 1 kolom.
+- Sel ber-border hairline, sudut tajam, saling menempel.
+- Setiap sel berisi **satu live component** di tengah, yang baru di-mount saat masuk layar.
+- **Hover:** bar di bawah sel menampilkan nama komponen + tombol replay/open. Di HP, nama selalu tampil.
+- **Filter chip per jenis interaksi:** Hover, Press, Drag, Slide, Type, Loading, dan seterusnya. Gayanya kotak ber-border, bukan pill.
+
+**Pop up (klik sel):**
+- Modal di tengah dengan backdrop gelap transparan, dibingkai hairline.
+- **Kiri:** stage besar untuk mencoba komponen.
+- **Kanan:** panel berisi judul, tag, catatan desain singkat, dan daftar state.
+- URL berubah ke `/ui-exploration/<slug>`. Setiap slug adalah **halaman statis sungguhan** (grid + pop up sudah terbuka), jadi link yang dibagikan dan refresh selalu jalan.
+- Ditutup dengan Esc, klik di luar, atau tombol ×.
+- Di HP: stage di atas, panel di bawah.
+- Tidak ada tab Code (audiensnya studio dan klien, bukan developer).
+
+### 7.5 About
 - Bio dengan suara sendiri, foto, pengalaman, skill, tools, CV (PDF).
+- Section **kanvas draggable**: kartu-kartu kecil berisi tools favorit, buku/majalah editorial yang menginspirasi, dan fun facts, yang bisa diacak-acak. Mascot nongkrong di atas salah satunya.
 
-### Contact
-- Email (klik untuk copy), sosial, link CV. Form opsional.
+### 7.6 Contact
+- Email (klik untuk copy), sosial, link CV.
+- Section Services diulang singkat + CTA *Work with me* untuk klien freelance.
+
+### 7.7 404
+- Kanvas draggable berisi block oranye yang berserakan, dengan mascot tengkurap lemas.
+- Pengunjung menyusun block jadi tumpukan, lalu mascot bangun, naik ke atas tumpukan, dan muncul tombol *Back home*.
+- Game-nya singkat (5–10 detik). Tombol *Back home* **selalu terlihat dari awal**.
 
 ---
 
@@ -224,49 +323,59 @@ Menu: **Home · Work · Playground · About · Contact**
 
 | Kebutuhan | Pilihan | Alasan |
 |---|---|---|
-| Framework | **Astro** (static output) | HTML statis = cepat by default, JS hanya dikirim untuk bagian yang interaktif ("islands"). SEO + OG per case study tetap gampang. |
+| Framework | **Astro** (static output) | HTML statis = cepat by default, JS hanya untuk islands. SEO + OG per case study tetap gampang. |
 | Bahasa | **TypeScript** (strict) | Aman saat proyek membesar |
-| Styling | **CSS variables** (`src/styles/tokens.css`) + scoped `<style>` per komponen | Token jadi sumber utama. Tailwind opsional, bisa ditambah kalau memang lebih nyaman. |
+| Islands interaktif | **React** (`@astrojs/react`) | Globe, kanvas draggable, live components, mascot, dan pop up |
+| Styling | **CSS variables** (`src/styles/tokens.css`) + scoped style | Token jadi sumber utama |
 | Font | **Geist, Geist Mono, Geist Pixel** via Astro Fonts API | Satu keluarga, free commercial use, self-hosted + preload |
-| Page transition | **Astro View Transitions** (`<ClientRouter />`, `transition:name`) | Shared element gallery → case study tanpa library tambahan |
-| Animasi scroll & timeline | **GSAP + ScrollTrigger** (+ SplitText) | Presisi untuk scroll storytelling, gratis penuh |
-| Drag & inertia (Playground) | **GSAP Draggable + InertiaPlugin** | Vanilla JS, satu library dengan animasi scroll. Jatuh ke React island + Motion hanya kalau butuh layout animation yang rumit. |
-| Smooth scroll | **Lenis** | Standar situs kreatif |
-| Mascot | **Rive** (`@rive-app/canvas`, vanilla) | State machine interaktif, tidak butuh React |
-| Konten | **Content collections + MDX** (`@astrojs/mdx`) | Tambah project = tambah 1 file, frontmatter divalidasi schema, bisa embed komponen |
-| 3D (opsional, nanti) | Three.js (atau React Three Fiber di island) | Hanya kalau ada kebutuhan jelas |
-| Gambar | `astro:assets` (`<Image />`, AVIF/WebP, responsive `widths`) | Performa |
-| Deploy | **VPS sendiri** (Caddy serve folder `dist/` + GitHub Actions) | Server sudah ada. Output static, jadi tidak perlu Node service/systemd. |
+| Page transition | **Astro View Transitions** (`<ClientRouter />`, `transition:name`, `transition:persist`) | Shared element globe → case study; mascot tetap hidup antar halaman |
+| Globe Work | **Three.js** (WebGL) | Jalan di hampir semua browser, tidak seperti WebGPU |
+| Drag, spring, pop up | **Motion** (React) | Drag dengan inertia, layout animation, spring |
+| Mascot | **Rive** runtime (React) | State machine interaktif |
+| Konten | **Content collections + MDX** (`@astrojs/mdx`) | Tambah project/komponen = tambah 1 file, frontmatter divalidasi schema |
+| CMS | **Tidak ada dulu** | Konten ditulis di file MDX. Kalau nanti butuh editor visual: Keystatic di atas file yang sama. |
+| Smooth scroll / GSAP | **Tidak dipakai dulu** | Mistral pun pakai scroll native. Tambahkan hanya kalau ada kebutuhan jelas. |
+| Gambar | `astro:assets` (`<Image />`, AVIF/WebP) | Performa |
+| Preview | **GitHub Pages** di `endahbyu.github.io/Portfolio/` | Gratis, auto-deploy tiap push ke `main` (repo harus public) |
+| Deploy final | **VPS sendiri** (Caddy serve `dist/`) | Setelah desain dan konten fix |
+| Tes workflow lokal | **`act`** (Docker) | Hanya saat mengubah file workflow GitHub Actions |
 | Analytics | Plausible / Umami | Lihat project mana yang paling dilihat |
 
-**Prinsip islands:** halaman default-nya nol JavaScript. Script interaktif (mascot, cursor, playground, Lenis) dimuat per komponen, dan yang di bawah fold dimuat saat terlihat.
+**Base path:**
+- Di GitHub Pages situsnya tinggal di sub-folder `/Portfolio/`. Jadi `astro.config.mjs` memakai `site: 'https://endahbyu.github.io'` + `base: '/Portfolio'`.
+- **Semua link internal dan path aset** (gambar, `.riv`, font) wajib lewat helper base (`import.meta.env.BASE_URL`), jangan hardcode `/`.
+- Saat pindah ke VPS dengan domain sendiri, cukup ganti `site` dan `base: '/'`.
 
-### Struktur folder
+**Prinsip islands:** halaman default-nya nol JavaScript. Island interaktif dimuat per komponen, dan yang di bawah fold dimuat saat terlihat (`client:visible`).
+
+### Struktur folder (rencana)
 
 ```
 src/
   pages/
-    index.astro              Home
-    work/index.astro         Gallery
-    work/[...slug].astro     Case study
-    playground.astro
+    index.astro                    Home
+    work/index.astro               Globe + fallback list
+    work/[...slug].astro           Case study
+    ui-exploration/index.astro     Grid
+    ui-exploration/[slug].astro    Grid + pop up terbuka
     about.astro
     contact.astro
     404.astro
   layouts/     BaseLayout (head, SEO, ClientRouter), CaseStudyLayout
   components/
-    ui/          Button, Label, Divider, Cursor
-    layout/      Grid, Header, Footer, SectionMarker
-    mascot/      Mascot.astro (Rive + fallback SVG)
-    work/        WorkGallery, ProjectCard
-    playground/  Canvas, DraggableCard
+    layout/      Navbar, Footer, Section, Cell, BlockStack, GridDots
+    ui/          Button, Eyebrow, FilterChips
+    mascot/      Mascot (Rive + fallback SVG)
+    work/        Globe, WorkList, ProjectCard
+    exploration/ ExplorationGrid, ExplorationModal, components/*
+    canvas/      DraggableCanvas, DraggableCard
   content/
     projects/*.mdx
-    playground/*.mdx
+    exploration/*.mdx
   content.config.ts  schema frontmatter
-  scripts/     motion tokens, lenis, gsap setup, reduced-motion helper
+  scripts/     motion tokens, reduced-motion helper, base-path helper
   styles/
-    tokens.css   warna, spacing, tipografi, motion
+    tokens.css   warna, modul, spacing, tipografi, motion
     global.css   reset + utilities
   assets/      gambar case study (dioptimasi astro:assets)
 public/
@@ -277,42 +386,44 @@ public/
 
 ## 9. Kualitas & aturan teknis
 
-- **Performa:** Lighthouse 90+ di mobile. Lazy-load gambar dan Rive di bawah fold. LCP < 2.5s.
+- **Performa:** Lighthouse 90+ di mobile. LCP < 2.5s. Lazy-load gambar, live components, dan Rive di bawah fold. Globe dimuat hanya di halaman Work.
 - **Accessibility:**
-  - Semua interaksi bisa pakai keyboard (termasuk kartu playground: fokus + panah untuk geser, Enter untuk buka).
-  - Kontras teks minimal AA (monokrom sudah aman, cek warna `--muted`).
-  - Alt text di semua gambar. Mascot diberi `aria-hidden` karena dekoratif.
+  - Semua interaksi bisa pakai keyboard: globe (arrow keys), kartu draggable (fokus + panah, Enter), dan pop up (focus trap, Esc menutup).
+  - Kontras teks minimal AA. Oranye tidak dipakai untuk teks body.
+  - Alt text di semua gambar. Mascot `aria-hidden`.
   - Focus ring terlihat jelas.
   - `prefers-reduced-motion` dihormati (lihat bagian 6).
-- **Mobile:** Hover tidak ada di HP. Ganti dengan tap, scroll, atau tilt. Custom cursor mati di touch.
-- **SEO:** metadata + OG image per halaman dan per case study.
-- **Konten mudah ditambah:** project baru dan eksplorasi baru cukup dengan satu file MDX.
+- **Mobile:** hover tidak ada di HP, jadi nama komponen selalu tampil dan interaksi diganti tap/scroll. Modul grid jadi 60px.
+- **SEO:** metadata + OG image per halaman, per case study, dan per komponen UI Exploration.
+- **Konten mudah ditambah:** project baru dan komponen baru cukup dengan satu file MDX.
 
 ---
 
 ## 10. Aset yang perlu disiapkan
 
-- [ ] Mascot versi vektor + kacamata, dipisah per layer
-- [ ] Pose mascot per halaman (lihat bagian 5)
-- [ ] 3–4 case study terpilih dari portfolio lama (endahdesign.framer.ai), teks dirapikan ke template bagian 7
-- [ ] Mockup resolusi tinggi per case study (video menyusul, tidak wajib di awal)
-- [ ] Aset playground (gambar dulu, video/demo interaktif menyusul) + tag per item
-- [ ] Positioning satu kalimat
+- [ ] Mascot vektor (line-art, kacamata), dipisah per layer
+- [ ] File Rive dengan state machine `Mascot` (lihat bagian 5) + pose per halaman
+- [ ] 3–4 case study terpilih dari portfolio lama (endahdesign.framer.ai), teks dirapikan ke template 7.3
+- [ ] Mockup resolusi tinggi per case study (6 gambar/video per project untuk cluster globe)
+- [ ] Daftar UI components untuk UI Exploration + catatan desain dan tag interaksinya
+- [ ] Isi kanvas About: tools, buku/majalah, fun facts
+- [ ] Positioning satu kalimat + copy Services
 - [ ] Bio, foto, CV PDF, link sosial
-- [ ] Nama domain
+- [ ] Nama domain (untuk tahap VPS)
 
 ---
 
 ## 11. Roadmap
 
-1. **Foundation:** scaffold Astro, token (warna, font, spacing, motion), grid, Button.
-2. **Layout:** header/nav, section marker, page transition, Lenis.
-3. **Konten statis:** semua halaman terisi lengkap tanpa animasi besar, lalu deploy.
-4. **Work:** gallery imersif + template case study.
-5. **Playground:** kanvas + kartu draggable.
-6. **Mascot:** Rive state machine, dipasang di Home dulu, lalu halaman lain.
-7. **Polish:** performa, a11y, mobile, reduced-motion, OG image.
-8. **Test** ke 3–5 orang (termasuk non-designer), iterasi, lalu launch.
+1. **Foundation:** token (warna, modul, font, motion), sel/grid Mistral, navbar, base-path helper, deploy preview ke GitHub Pages.
+2. **Layout:** footer band, BlockStack, GridDots, page transition.
+3. **Konten statis:** semua halaman terisi tanpa animasi besar (Work pakai fallback list dulu).
+4. **UI Exploration:** grid live components + pop up + halaman statis per komponen.
+5. **Work:** globe WebGL + template case study + shared element transition.
+6. **Kanvas draggable:** About + game 404.
+7. **Mascot:** Rive state machine, dipasang di Home dulu, lalu halaman lain.
+8. **Polish:** preloader, animasi hero, performa, a11y, mobile, reduced-motion, OG image.
+9. **Test** ke 3–5 orang (termasuk non-designer), iterasi, pindah ke VPS + domain, launch.
 
 ---
 
@@ -320,10 +431,8 @@ public/
 
 | Elemen | Situs |
 |---|---|
-| Grid editorial | https://helloprokhorov.com/ |
-| Button | https://mtioon.com/ |
-| Playground cards | https://paper.design/mono |
-| Section marker / progress | https://brettmcm.com/ |
-| Work gallery | https://labs.griflan.com/ |
-| Mascot hidup | https://mindmarket.com/ |
+| Grid, block, tipografi, warna netral | https://mistral.ai/ |
+| Canvas grid, kartu draggable | https://paper.design/mono |
+| Globe Work | https://labs.griflan.com/ |
+| UI Exploration + pop up | https://bencho.dev/ |
 | Portfolio lama | https://endahdesign.framer.ai/ |

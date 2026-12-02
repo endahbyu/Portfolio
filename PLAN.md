@@ -3,16 +3,17 @@
 > Rencana kerja dan status build. Acuan desain ada di [DESIGN-DIRECTION.md](DESIGN-DIRECTION.md).
 > Update file ini setiap ada fase selesai, keputusan baru, atau perubahan rencana.
 
-**Status legend:** ✅ selesai · 🔍 sedang direview · 🚧 dikerjakan · ⏳ belum mulai
+**Status legend:** ✅ selesai · 🔍 sedang direview · 🚧 dikerjakan · ⏸ menunggu · ⏳ belum mulai
 
 ---
 
 ## Cara kerja
 
-1. Setiap fase dikerjakan, lalu **direview satu per satu** sebelum lanjut ke fase berikutnya.
-2. Keputusan yang diambil saat review dicatat di **Decision log** (bagian bawah).
-3. Pertanyaan yang belum dijawab dicatat di **Open questions**.
-4. Kalau implementasi beda dari DESIGN-DIRECTION.md, catat di sini dan update dokumen desainnya.
+1. Semua pekerjaan dilakukan **langsung di branch `main`**. Tidak ada branch baru tanpa persetujuan Endah (lihat [CLAUDE.md](CLAUDE.md)).
+2. Setiap fase dikerjakan, lalu **direview satu per satu** sebelum lanjut ke fase berikutnya.
+3. Keputusan yang diambil saat review dicatat di **Decision log** (bagian bawah).
+4. Pertanyaan yang belum dijawab dicatat di **Open questions**.
+5. Kalau implementasi beda dari DESIGN-DIRECTION.md, catat di sini dan update dokumen desainnya.
 
 ---
 
@@ -20,16 +21,17 @@
 
 | # | Fase | Status |
 |---|---|---|
-| 0 | Setup project (Astro) | ✅ (deploy belum di-port) |
-| D | **Desain + design system di Penpot (oleh Endah)** | 🚧 |
-| 1 | Foundation: token, font, grid, button (disesuaikan dengan design system Penpot) | ⏸ menunggu fase D |
-| 2 | Layout: header/nav, section marker, page transition, smooth scroll | ⏳ |
-| 3 | Konten statis semua halaman + deploy pertama | ⏳ |
-| 4 | Work: gallery imersif + template case study | ⏳ |
-| 5 | Playground: kanvas + kartu draggable | ⏳ |
-| 6 | Mascot: Rive state machine | ⏳ |
-| 7 | Polish: performa, a11y, mobile, reduced-motion, OG image | ⏳ |
-| 8 | User test, iterasi, launch | ⏳ |
+| 0 | Setup project (Astro) | ✅ (deploy preview belum ada) |
+| D | **Desain + design system di Penpot (oleh Endah)**, mengikuti arah baru | 🚧 |
+| 1 | Foundation: token, modul grid Mistral, navbar, base path, deploy preview GitHub Pages | ⏸ menunggu fase D (base path & deploy bisa duluan) |
+| 2 | Layout: footer band, BlockStack, GridDots, page transition | ⏳ |
+| 3 | Konten statis semua halaman | ⏳ |
+| 4 | UI Exploration: grid live components + pop up | ⏳ |
+| 5 | Work: globe WebGL + template case study | ⏳ |
+| 6 | Kanvas draggable: About + game 404 | ⏳ |
+| 7 | Mascot: Rive state machine | ⏳ |
+| 8 | Polish: preloader, animasi hero, performa, a11y, mobile, reduced-motion, OG image | ⏳ |
+| 9 | User test, iterasi, pindah ke VPS + domain, launch | ⏳ |
 
 ---
 
@@ -43,27 +45,21 @@
 - [x] Sitemap (`@astrojs/sitemap`), canonical + OG meta di `BaseLayout`
 - [x] Halaman awal: Home, Work, Case study, About, 404 (placeholder)
 - [x] Push ke `main`
-- [ ] Port file deployment dari repo lama, disesuaikan untuk static (lihat di bawah)
-
-**Alur deploy (VPS, bukan Vercel) — rencana untuk Astro:**
-- Push ke branch lain / PR → **CI** (`npm run build`, sudah termasuk `astro check`) di runner GitHub.
-- Push ke `main` → **Deploy** di runner self-hosted di VPS: build → copy `dist/` ke `/var/www/portfolio/releases/<sha>` → symlink `current` → health check → rollback otomatis kalau gagal. Simpan 5 release terakhir.
-- Output static, jadi **Caddy langsung serve file** dari `current/` (`file_server`). Tidak perlu Node service, systemd unit `portfolio.service` tidak dipakai lagi.
-- File yang perlu di-port & disederhanakan: `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `deploy/Caddyfile`, `deploy/setup-server.sh`.
 
 ---
 
 ## Fase D — Desain di Penpot 🚧
 
-Endah mendesain halaman dan design system di **Penpot**. Setelah selesai, Claude membaca desainnya
-lalu menyesuaikan kode di Fase 1 (token, grid, button) agar sama persis dengan desain.
+Endah mendesain halaman dan design system di **Penpot**, mengikuti DESIGN-DIRECTION.md versi 2026-12-02
+(grid modul Mistral, ramp oranye, Geist, mascot line-art). Setelah selesai, Claude membaca desainnya
+lalu menyesuaikan kode agar sama persis dengan desain.
 
-- [ ] Design system: warna, tipografi, spacing, grid, komponen (button, label, card, dll.)
-- [ ] Desain halaman: Home, Work, Case study, Playground, About, Contact, 404
+- [ ] Design system: warna (netral + ramp oranye), tipografi, modul 120/60, sel, block, komponen
+- [ ] Desain halaman: Home, Work (globe + fallback list), Case study, UI Exploration (grid + pop up), About, Contact, 404
 - [ ] Siapkan handoff ke kode (lihat di bawah)
 
 **Handoff Penpot → kode:**
-- **Design tokens:** buat token di panel Tokens Penpot (warna, tipografi, spacing, radius), lalu export sebagai JSON
+- **Design tokens:** buat token di panel Tokens Penpot (warna, tipografi, spacing), lalu export sebagai JSON
   dan simpan di `design/tokens.json`. File ini jadi sumber untuk `src/styles/tokens.css`.
 - **Halaman & komponen:** kirim link view-only file Penpot, atau export board per halaman (PNG/SVG) ke `design/screens/`.
   Nilai detail (spacing, ukuran, CSS) dicek lewat Inspect mode.
@@ -73,98 +69,118 @@ lalu menyesuaikan kode di Fase 1 (token, grid, button) agar sama persis dengan d
 
 ## Fase 1 — Foundation ⏸
 
-> ⚠️ Token di scaffold Astro sekarang masih **placeholder generik** dan belum ikut DESIGN-DIRECTION.md
-> (masih warm off-white + aksen oranye, font serif, dark mode, grid 12 kolom).
-> Harus diganti ke sistem monokrom + Geist + grid 3 kolom, lalu disesuaikan lagi dengan design system Penpot setelah Fase D.
+> ⚠️ Token di scaffold Astro sekarang masih **placeholder generik** (font serif, dark mode, grid 12 kolom).
+> Harus diganti ke sistem DESIGN-DIRECTION.md §4, lalu disesuaikan lagi dengan design system Penpot setelah Fase D.
 
-**Tujuan:** semua fondasi visual siap dipakai komponen lain.
+**Tujuan:** semua fondasi visual siap dipakai komponen lain, dan preview online sudah jalan.
 
 | Item | File | Status |
 |---|---|---|
-| Design tokens (warna monokrom, type Geist, spacing, layout, motion) | `src/styles/tokens.css` | ⏳ ganti dari placeholder |
-| Reset + kelas tipografi (`display`, `h1`, `label`, dll.) | `src/styles/global.css` | ⏳ |
+| Base path: `site: 'https://endahbyu.github.io'`, `base: '/Portfolio'` | `astro.config.mjs` | ⏳ bisa duluan |
+| Helper base path untuk semua link & aset (tidak ada `/` hardcode) | `src/scripts/`, `src/consts.ts` | ⏳ bisa duluan |
+| Workflow deploy GitHub Pages (push ke `main` → build → publish) | `.github/workflows/deploy-pages.yml` | ⏳ bisa duluan |
+| Design tokens: warna netral + ramp oranye, modul 120/60, spacing 4px, type scale, motion | `src/styles/tokens.css` | ⏳ ganti dari placeholder |
+| Reset + kelas tipografi (`display`, `h2`, `eyebrow`, dll.) | `src/styles/global.css` | ⏳ |
 | Motion tokens untuk JS (ease, durasi, spring) | `src/scripts/motion.ts` | ⏳ |
 | Font Geist Sans + Geist Mono (Astro Fonts API) | `astro.config.mjs`, `BaseLayout.astro` | ⏳ |
-| Font Geist Pixel | — | ⏳ dimuat saat pertama dibutuhkan |
-| Grid editorial 3 kolom (`Grid`, `Col`, `SectionLabel`) | `src/components/layout/` | ⏳ |
-| Button tactile (solid / outline, md / lg, link / button) | `src/components/ui/Button.astro` | ⏳ |
-| Matikan dark mode (belum di fase awal) | `src/styles/tokens.css` | ⏳ |
+| Font Geist Pixel | — | ⏳ dimuat hanya di preloader & 404 |
+| Sel & grid Mistral (`Section`, `Cell`, kolom samping, hairline) | `src/components/layout/` | ⏳ |
+| Navbar 48px dengan sel ber-divider (Home · Work · UI Exploration · About · Contact) | `src/components/layout/Navbar.astro` | ⏳ |
+| Matikan dark mode | `src/styles/tokens.css` | ⏳ |
+
+**Langkah manual oleh Endah (sekali saja):** di GitHub, buka *Settings → Pages → Build and deployment → Source* dan pilih **GitHub Actions**. Repo sudah public, jadi Pages gratis.
 
 **Cek wajib:**
 - [ ] `npm run build` lolos (sudah termasuk `astro check`)
+- [ ] Preview di `endahbyu.github.io/Portfolio/` jalan: CSS, gambar, dan link tidak 404
 - [ ] Cek visual di browser (desktop + mobile)
 
-**Definition of done:** token disetujui, grid dan button disetujui secara visual, build lolos.
+**Definition of done:** token disetujui, grid dan navbar disetujui secara visual, build lolos, preview online jalan.
 
 ---
 
 ## Fase 2 — Layout ⏳
 
-- [ ] Install: `gsap`, `lenis`
-- [ ] Header + nav (Home · Work · Playground · About · Contact), versi mobile — sekarang baru Work + About
-- [ ] Footer
-- [ ] Section marker / progress kiri (ref: brettmcm.com)
-- [ ] Smooth scroll Lenis (mati saat reduced-motion, re-init setelah navigasi `ClientRouter`)
-- [ ] Page transition antar halaman pakai Astro View Transitions (`<ClientRouter />`)
-- [ ] Custom cursor (opsional, mati di touch)
+- [ ] Footer + band oranye bergaris
+- [ ] `BlockStack`: tumpukan block oranye selebar modul (termasuk setengah block & diamond)
+- [ ] `GridDots`: titik hitam 4px di persimpangan, fade-in saat load
+- [ ] Page transition pakai Astro View Transitions (`<ClientRouter />`)
+- [ ] Sticky side nav untuk case study (section marker)
 
 ---
 
-## Fase 3 — Konten statis + deploy ⏳
+## Fase 3 — Konten statis ⏳
 
-- [ ] Tambah `@astrojs/mdx`; collection `projects` (sudah ada) + `playground` (baru)
-- [ ] Sesuaikan schema `projects` dengan template case study (timeline, tools, tim, kategori `Product` / `Web` / `Mobile`)
+- [ ] Tambah `@astrojs/mdx` dan `@astrojs/react`
+- [ ] Collection `projects` (sudah ada): sesuaikan schema dengan template case study (timeline, tools, tim) dan kategori **UI/UX · Web · Editorial**
+- [ ] Collection baru `exploration` (nama, tag interaksi, catatan desain, daftar state)
 - [ ] Pindahkan 3–4 case study dari endahdesign.framer.ai
-- [ ] Halaman: Home, Work, Case study, Playground, About, Contact, 404 (tanpa animasi besar) — Playground & Contact belum ada
+- [ ] Halaman: Home (dengan Services), Work (fallback list dulu), Case study, UI Exploration, About, Contact, 404 — tanpa animasi besar
 - [ ] Metadata dasar per halaman
-- [ ] Deploy pertama ke VPS
 
 ---
 
-## Fase 4 — Work ⏳
+## Fase 4 — UI Exploration ⏳
 
-- [ ] Work gallery imersif (ref: labs.griflan.com)
-- [ ] Shared-element transition gallery → case study (`transition:name` di cover)
-- [ ] Template case study + section marker + progress membaca
-
----
-
-## Fase 5 — Playground ⏳
-
-- [ ] Kanvas grid
-- [ ] Kartu "window" draggable dengan inertia (GSAP Draggable + InertiaPlugin), klik untuk naik ke atas (ref: paper.design/mono)
-- [ ] Detail kartu (modal/window membesar)
-- [ ] Filter tag + tombol "Tidy up"
-- [ ] Kontrol keyboard untuk kartu
-- [ ] Versi mobile (list/masonry)
+- [ ] Grid 3 kolom sel seragam, live component di-mount saat masuk layar
+- [ ] Bar hover (nama + replay/open); di HP nama selalu tampil
+- [ ] Filter chip per jenis interaksi
+- [ ] Pop up: stage + panel catatan, focus trap, Esc / klik luar / × untuk menutup
+- [ ] Halaman statis per komponen di `/ui-exploration/[slug]` (grid + pop up terbuka)
+- [ ] Teaser 2–3 komponen di Home
 
 ---
 
-## Fase 6 — Mascot ⏳
+## Fase 5 — Work ⏳
 
-**Butuh dari Endah dulu:** mascot vektor + kacamata, dipisah per layer.
-
-- [ ] Animasi di Rive + State Machine (input: `pointerX`, `pointerY`, `isHover`, `click`, `page`, `idleTime`)
-- [ ] Komponen `Mascot.astro` (`@rive-app/canvas` + fallback SVG statis, dimuat saat terlihat)
-- [ ] Pasang di Home dulu, lalu halaman lain sesuai tabel pose di DESIGN-DIRECTION.md §5
+- [ ] Globe WebGL (Three.js): dinding tile dibungkus ke bola, orthographic, tak berujung
+- [ ] Cluster case study (besar) + UI Exploration (kecil), duplikat dijauhkan
+- [ ] Navigasi: drag + inertia, scroll, keyboard, drift saat diam (mati saat reduced-motion)
+- [ ] Menu kategori yang "menerbangkan" globe ke project
+- [ ] Klik case study → shared element ke halaman case study; klik UI Exploration → pop up
+- [ ] Fallback grid list (mobile lemah, reduced-motion, tanpa WebGL)
+- [ ] Template case study 8 bagian + sticky side nav
 
 ---
 
-## Fase 7 — Polish ⏳
+## Fase 6 — Kanvas draggable ⏳
 
+- [ ] Komponen `DraggableCanvas` (Motion: drag + inertia, klik naik ke atas, kontrol keyboard)
+- [ ] About: kartu tools, buku/majalah, fun facts
+- [ ] 404: game menyusun block → mascot bangun → tombol *Back home* (selalu terlihat sejak awal)
+
+---
+
+## Fase 7 — Mascot ⏳
+
+**Butuh dari Endah dulu:** file `.riv` dengan state machine `Mascot` (dibuat lewat Rive CLI di Mac).
+
+- [ ] Komponen `Mascot` (Rive runtime di React island + fallback SVG statis, dimuat saat terlihat)
+- [ ] Sambungkan input: `pointerX`, `pointerY`, `isHover`, `click`, `page`, `idleTime`
+- [ ] `transition:persist` supaya mascot tidak di-load ulang antar halaman
+- [ ] Pasang di Home dulu (rebahan di atas BlockStack), lalu halaman lain sesuai tabel pose di DESIGN-DIRECTION.md §5
+
+---
+
+## Fase 8 — Polish ⏳
+
+- [ ] Preloader (kunjungan pertama saja, maks 1.5 detik): canvas grid + Geist Pixel + mascot guling
+- [ ] Animasi hero: block muncul satu per satu → titik fade-in → mascot mendarat
 - [ ] Lighthouse mobile 90+, LCP < 2.5s
 - [ ] Audit a11y (keyboard, kontras, alt text, focus ring)
 - [ ] Cek reduced-motion di semua halaman
 - [ ] Cek mobile (tanpa hover)
-- [ ] OG image per halaman & per case study
-- [ ] Analytics (Plausible / Umami self-hosted)
+- [ ] OG image per halaman, per case study, dan per komponen
+- [ ] Analytics (Plausible / Umami)
 
 ---
 
-## Fase 8 — Test & launch ⏳
+## Fase 9 — Test, VPS & launch ⏳
 
 - [ ] Test ke 3–5 orang (termasuk non-designer)
 - [ ] Iterasi dari feedback
+- [ ] Port deployment ke VPS (static): GitHub Actions → copy `dist/` ke `/var/www/portfolio/releases/<sha>` → symlink `current` → health check → rollback kalau gagal. Caddy `file_server`, tanpa Node service. File acuan ada di repo lama (`.github/workflows/deploy.yml`, `deploy/Caddyfile`, `deploy/setup-server.sh`). Tes workflow-nya dulu dengan `act`.
+- [ ] Ganti `site` ke domain final dan `base: '/'`
 - [ ] Hubungkan domain
 - [ ] Launch
 
@@ -172,12 +188,13 @@ lalu menyesuaikan kode di Fase 1 (token, grid, button) agar sama persis dengan d
 
 ## Aset dari Endah
 
-- [ ] Mascot vektor + kacamata, per layer
-- [ ] Pose mascot per halaman
+- [ ] Mascot vektor (line-art, kacamata), per layer
+- [ ] File Rive: state machine `Mascot` + pose per halaman
 - [ ] Pilihan 3–4 case study
-- [ ] Mockup resolusi tinggi
-- [ ] Aset playground + tag
-- [ ] Positioning satu kalimat
+- [ ] Mockup resolusi tinggi (6 gambar/video per project untuk cluster globe)
+- [ ] Daftar UI components + catatan desain + tag interaksi
+- [ ] Isi kanvas About: tools, buku/majalah, fun facts
+- [ ] Positioning satu kalimat + copy Services
 - [ ] Bio, foto, CV PDF, link sosial
 - [ ] Nama domain
 
@@ -187,12 +204,16 @@ lalu menyesuaikan kode di Fase 1 (token, grid, button) agar sama persis dengan d
 
 | # | Pertanyaan | Fase |
 |---|---|---|
-| 1 | `--muted`: `#6B6B6B` (sesuai dokumen, lolos AA) atau `#5F5F5F` (sekarang di kode)? | 1 |
-| 2 | Breakpoint 768 / 1200 oke, atau ikut grid di Penpot? | 1 |
-| 3 | `--dur-slow` 700ms oke? | 1 |
-| 4 | Scaffold Astro pakai kategori `editorial` / `ui-ux`, sedangkan DESIGN-DIRECTION fokus UI/UX dengan filter `Product` / `Web` / `Mobile`. Karya editorial ikut ditampilkan (sebagai kategori sendiri) atau tidak? | 3 |
-| 5 | Tailwind dipakai lagi, atau cukup CSS variables + scoped style bawaan Astro? | 1 |
-| 6 | `site` di `astro.config.mjs` masih `https://example.com`. Domain final? | 3 |
+| 1 | Breakpoint pergantian modul 120 → 60px di 1024px (seperti Mistral) oke, atau ikut desain Penpot? | 1 |
+| 2 | `--dur-slow` 700ms oke? | 1 |
+| 3 | Kontras ramp oranye: perlu fine-tune setelah dicoba di Penpot? | D |
+| 4 | Domain final untuk tahap VPS? | 9 |
+
+**Sudah terjawab (2026-12-02):**
+- `--muted` → `#71717A` (ikut Mistral, lolos AA).
+- Kategori karya → **UI/UX · Web · Editorial** (editorial ikut tampil).
+- Tailwind → tidak dipakai; CSS variables + scoped style.
+- `site` → GitHub Pages (`endahbyu.github.io`, base `/Portfolio`) dulu, domain final saat pindah ke VPS.
 
 ---
 
@@ -210,9 +231,25 @@ lalu menyesuaikan kode di Fase 1 (token, grid, button) agar sama persis dengan d
 | 2026-10-19 | Spring di `lib/motion.ts`, bukan CSS | Spring hanya dipakai lewat JS |
 | 2026-10-19 | Deploy ke VPS sendiri (Caddy + systemd + GitHub Actions self-hosted runner), bukan Vercel | Server sudah ada, kontrol penuh |
 | 2026-10-19 | Desain + design system dibuat dulu di pen.dev, kode menyusul | Design-first, kode jadi implementasi dari desain |
-| 2026-12-02 | Tool desain: **Penpot** (menggantikan pen.dev) | Endah mendesain di Penpot; tokens di-export ke `design/tokens.json` |
 | 2026-12-01 | **Ganti framework: Next.js → Astro** (menggantikan keputusan 2026-10-19) | Portfolio mayoritas konten statis; Astro kirim nol JS by default, interaktivitas cukup lewat islands |
 | 2026-12-01 | Page transition pakai Astro View Transitions | Bawaan Astro, termasuk shared element |
 | 2026-12-01 | Drag playground pakai GSAP Draggable + Inertia (bukan Motion/Framer) | Tidak perlu React; satu library dengan animasi scroll |
 | 2026-12-01 | Rive pakai runtime vanilla `@rive-app/canvas` | Tidak perlu React |
 | 2026-12-01 | Deploy VPS: Caddy serve static `dist/`, tanpa Node service | Output Astro static, setup server lebih simpel |
+| 2026-12-02 | Tool desain: **Penpot** (menggantikan pen.dev) | Endah mendesain di Penpot; tokens di-export ke `design/tokens.json` |
+| 2026-12-02 | **Konsep hybrid baru** (menggantikan "Sketchbook monokrom"): grid/block Mistral sebagai tulang punggung, Paper Mono sebagai aksen, globe Griflan untuk Work, bencho.dev untuk UI Exploration, mascot sebagai identitas | Hasil sesi brainstorming; tetap terstruktur, tapi lebih berani dan punya ciri |
+| 2026-12-02 | Target: studio kreatif (utama) + klien freelance; studio menang kalau berebut | Klien dilayani lewat Services + CTA *Work with me* |
+| 2026-12-02 | Grid **persis Mistral**: modul 120px / 60px, spacing 4px, hairline `#E4E3DE`, titik hitam 4px, tanpa hover oranye | Endah suka grid & block Mistral apa adanya |
+| 2026-12-02 | Warna: netral off-white ala Mistral + **ramp oranye sendiri** (brand `#F25A1F`); semua halaman terang | Satu keluarga dengan Mistral tapi tidak identik |
+| 2026-12-02 | Tipografi tetap Geist, dengan skala ukuran ala Mistral | Pembeda dari Mistral |
+| 2026-12-02 | Mascot: desain sendiri, **line-art** (bukan pixel art), kacamata, hitam/putih; kepribadian cute, santai, penasaran, gampang kaget; berinteraksi dengan block oranye | Kontras mascot lentur vs block kaku jadi signature |
+| 2026-12-02 | Hover mascot: kaget → malu-malu atau melambai | Request Endah |
+| 2026-12-02 | Menu: Home · Work · **UI Exploration** · About · Contact; Playground dihapus | UI components buatan sendiri = bukti craft terkuat |
+| 2026-12-02 | UI Exploration: **live components** di grid sel ala bencho.dev, klik membuka **pop up** dengan URL sendiri (halaman statis per komponen) | Bisa langsung dicoba, link bisa dibagikan |
+| 2026-12-02 | Work: **globe tak berujung ala Griflan** (WebGL/Three.js, bukan WebGPU) berisi case study + UI Exploration, tema terang, fallback grid list | Griflan wajib WebGPU dan tidak punya fallback |
+| 2026-12-02 | Kanvas draggable dipakai di About (tools, buku, fun facts) dan 404 (game menyusun block) | Menggantikan halaman Playground |
+| 2026-12-02 | Stack islands: **React + Motion + Three.js + Rive runtime** (menggantikan keputusan 2026-12-01 soal GSAP Draggable & Rive vanilla); tanpa Lenis/GSAP dulu | Globe, kanvas, live components, dan mascot lebih mudah dalam satu ekosistem React |
+| 2026-12-02 | Konten pakai MDX di repo, **tanpa CMS** dulu (Keystatic kalau nanti perlu) | Satu editor, jarang update |
+| 2026-12-02 | **Preview di GitHub Pages** (`/Portfolio/` base path) dulu; VPS setelah fix | Endah belum mau langsung pakai VPS |
+| 2026-12-02 | `act` hanya dipakai saat mengubah workflow GitHub Actions | Tidak perlu di alur harian |
+| 2026-12-02 | **Semua pekerjaan di branch `main`**; branch baru hanya dengan persetujuan Endah | Request Endah |

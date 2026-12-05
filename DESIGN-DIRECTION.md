@@ -93,6 +93,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 | `--neutral-100` | `#EBE9E0` |
 | `--neutral-200` | `#E4E3DE` |
 | `--neutral-300` | `#C9C9C4` |
+| `--neutral-400` | `#A8A8A2` |
 | `--neutral-600` | `#71717A` |
 | `--neutral-900` | `#18181B` |
 
@@ -115,8 +116,8 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 | `--color-bg-muted` | `--neutral-100` | Panel, area sekunder |
 | `--color-text-default` | `--neutral-900` | Teks utama |
 | `--color-text-muted` | `--neutral-600` | Teks sekunder, metadata (≈4.6:1 di atas bg, lolos AA) |
-| `--color-border-default` | `--neutral-200` | Hairline grid & border sel |
-| `--color-border-strong` | `--neutral-300` | Border yang perlu lebih tegas |
+| `--color-border-default` | `--neutral-300` | Hairline grid & border sel (dinaikkan dari `--neutral-200` supaya lebih terlihat) |
+| `--color-border-strong` | `--neutral-400` | Border yang perlu lebih tegas |
 | `--color-grid-dot` | `--neutral-900` | Titik 4px di persimpangan grid |
 | `--color-accent` | `--orange-300` | CTA, aksen kecil |
 | `--color-block-1` … `--color-block-5` | `--orange-100` … `--orange-500` | Block oranye & band footer |

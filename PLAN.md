@@ -86,7 +86,7 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | Font Geist Pixel | — | ⏳ dimuat hanya di preloader & 404 |
 | Sel & grid Mistral (`Section`, `Cell`, kolom samping, hairline) | `src/components/layout/` | ⏳ |
 | Navbar 48px dengan sel ber-divider (Home · Work · UI Exploration · About · Contact) | `src/components/layout/Navbar.astro` | ⏳ |
-| Matikan dark mode | `src/styles/tokens.css` | ⏳ |
+| Matikan dark mode | `src/styles/tokens.css` | ✅ |
 
 **Langkah manual oleh Endah (sekali saja):** di GitHub, buka *Settings → Pages → Build and deployment → Source* dan pilih **GitHub Actions**. Repo sudah public, jadi Pages gratis.
 

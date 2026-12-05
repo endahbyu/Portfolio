@@ -3,7 +3,7 @@
  * Nav logo: the mascot waves on hover/focus and settles back on leave.
  *
  * The static SVG is the default and the reduced-motion state; the Lottie only
- * takes over once it has loaded. Animation source: src/assets/lottie/mascot-wave.json
+ * takes over once it has loaded (lazy, see script). Animation source: src/assets/lottie/mascot-wave.json
  * (frames 0–18 = #arm-rest → #arm-wave + #mouth-default → #mouth-happy,
  * 18–66 = wave loop, 66 ≡ 18). Source art: Affinity export with layer ids.
  */
@@ -16,8 +16,9 @@ import MascotStatic from '@/assets/mascot/logo-mascot.svg';
 </span>
 
 <script>
-  import lottie from 'lottie-web/build/player/lottie_light';
-  import animationData from '@/assets/lottie/mascot-wave.json';
+  // Lottie (~50 KB gzip) is lazy-loaded: when the browser is idle after load, or right away
+  // on the first hover/focus, whichever comes first. Until then the static SVG shows.
+  type Anim = import('lottie-web').AnimationItem;
 
   const INTRO_END = 18;
   const LOOP_END = 66;
@@ -25,46 +26,54 @@ import MascotStatic from '@/assets/mascot/logo-mascot.svg';
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  for (const root of document.querySelectorAll<HTMLElement>('[data-mascot-logo]')) {
-    if (reduced.matches) continue;
+  let lottieLib: Promise<[typeof import('lottie-web').default, unknown]> | undefined;
+  const loadLottie = () =>
+    (lottieLib ??= Promise.all([
+      import('lottie-web/build/player/lottie_light').then((m) => m.default),
+      import('@/assets/lottie/mascot-wave.json').then((m) => m.default),
+    ]));
+
+  function setup(root: HTMLElement) {
     const trigger = root.closest('a') ?? root;
     const container = root.querySelector<HTMLElement>('[data-mascot-anim]')!;
-
-    const anim = lottie.loadAnimation({
-      container,
-      renderer: 'svg',
-      loop: false,
-      autoplay: false,
-      animationData,
-    });
-
+    let anim: Anim | undefined;
     let hovering = false;
     // On leave mid-wave: finish toward whichever loop end is nearer, then reverse.
     let exitForward = false;
 
-    anim.addEventListener('DOMLoaded', () => root.classList.add('is-ready'));
+    const init = () =>
+      loadLottie().then(([lottie, animationData]) => {
+        if (anim) return;
+        anim = lottie.loadAnimation({ container, renderer: 'svg', loop: false, autoplay: false, animationData });
+        anim.addEventListener('DOMLoaded', () => {
+          root.classList.add('is-ready');
+          if (hovering) enter(); // hovered while loading
+        });
+        anim.addEventListener('enterFrame', () => {
+          const a = anim!;
+          const f = a.currentFrame;
+          if (hovering && f >= LOOP_END) {
+            a.goToAndPlay(INTRO_END, true); // 66 and 18 are the same pose: seamless
+          } else if (exitForward && f >= LOOP_END) {
+            exitForward = false;
+            a.goToAndStop(INTRO_END, true);
+            a.setDirection(-1);
+            a.play();
+          }
+        });
+      });
 
-    anim.addEventListener('enterFrame', () => {
-      const f = anim.currentFrame;
-      if (hovering && f >= LOOP_END) {
-        anim.goToAndPlay(INTRO_END, true); // 66 and 18 are the same pose: seamless
-      } else if (exitForward && f >= LOOP_END) {
-        exitForward = false;
-        anim.goToAndStop(INTRO_END, true);
-        anim.setDirection(-1);
-        anim.play();
-      }
-    });
-
-    const enter = () => {
+    function enter() {
       hovering = true;
       exitForward = false;
+      if (!anim || !root.classList.contains('is-ready')) return void init();
       anim.setDirection(1);
       anim.play();
-    };
+    }
 
-    const leave = () => {
+    function leave() {
       hovering = false;
+      if (!anim) return;
       const f = anim.currentFrame;
       if (f > LOOP_MID && f < LOOP_END) {
         exitForward = true; // keep waving forward to the loop end, then settle
@@ -73,12 +82,21 @@ import MascotStatic from '@/assets/mascot/logo-mascot.svg';
         anim.setDirection(-1);
       }
       anim.play();
-    };
+    }
 
     trigger.addEventListener('pointerenter', enter);
     trigger.addEventListener('pointerleave', leave);
     trigger.addEventListener('focus', enter);
     trigger.addEventListener('blur', leave);
+    return init;
+  }
+
+  if (!reduced.matches) {
+    const inits = [...document.querySelectorAll<HTMLElement>('[data-mascot-logo]')].map(setup);
+    const warm = () => inits.forEach((init) => init());
+    const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500));
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
   }
 </script>
 

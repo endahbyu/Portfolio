@@ -3,7 +3,8 @@
  * Ganti nilai di sini; komponen cukup refer ke var(--…).
  */
 :root {
-  color-scheme: light dark;
+  /* Light only: the site has no dark mode, whatever the device setting. */
+  color-scheme: light;
 
   /* colour */
   --color-bg: #f6f4ef;
@@ -50,15 +51,4 @@
 
   --radius: 4px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #121211;
-    --color-surface: #1c1c1a;
-    --color-text: #eeebe4;
-    --color-muted: #a29e95;
-    --color-line: #2f2e2b;
-    --color-accent: #fb923c;
-  }
 }

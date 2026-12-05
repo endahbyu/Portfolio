@@ -1,0 +1,112 @@
+---
+/**
+ * Nav logo: the mascot waves on hover/focus and settles back on leave.
+ *
+ * The static SVG is the default and the reduced-motion state; the Lottie only
+ * takes over once it has loaded. Animation source: src/assets/lottie/mascot-wave.json
+ * (frames 0–18 = hand up + happy face, 18–66 = wave loop, 66 ≡ 18).
+ */
+import MascotStatic from '@/assets/mascot/logo-mascot.svg';
+---
+
+<span class="mascot-logo" data-mascot-logo aria-hidden="true">
+  <MascotStatic class="mascot-static" width="120" height="48" />
+  <span class="mascot-anim" data-mascot-anim></span>
+</span>
+
+<script>
+  import lottie from 'lottie-web/build/player/lottie_light';
+  import animationData from '@/assets/lottie/mascot-wave.json';
+
+  const INTRO_END = 18;
+  const LOOP_END = 66;
+  const LOOP_MID = (INTRO_END + LOOP_END) / 2;
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-mascot-logo]')) {
+    if (reduced.matches) continue;
+    const trigger = root.closest('a') ?? root;
+    const container = root.querySelector<HTMLElement>('[data-mascot-anim]')!;
+
+    const anim = lottie.loadAnimation({
+      container,
+      renderer: 'svg',
+      loop: false,
+      autoplay: false,
+      animationData,
+    });
+
+    let hovering = false;
+    // On leave mid-wave: finish toward whichever loop end is nearer, then reverse.
+    let exitForward = false;
+
+    anim.addEventListener('DOMLoaded', () => root.classList.add('is-ready'));
+
+    anim.addEventListener('enterFrame', () => {
+      const f = anim.currentFrame;
+      if (hovering && f >= LOOP_END) {
+        anim.goToAndPlay(INTRO_END, true); // 66 and 18 are the same pose: seamless
+      } else if (exitForward && f >= LOOP_END) {
+        exitForward = false;
+        anim.goToAndStop(INTRO_END, true);
+        anim.setDirection(-1);
+        anim.play();
+      }
+    });
+
+    const enter = () => {
+      hovering = true;
+      exitForward = false;
+      anim.setDirection(1);
+      anim.play();
+    };
+
+    const leave = () => {
+      hovering = false;
+      const f = anim.currentFrame;
+      if (f > LOOP_MID && f < LOOP_END) {
+        exitForward = true; // keep waving forward to the loop end, then settle
+        anim.setDirection(1);
+      } else {
+        anim.setDirection(-1);
+      }
+      anim.play();
+    };
+
+    trigger.addEventListener('pointerenter', enter);
+    trigger.addEventListener('pointerleave', leave);
+    trigger.addEventListener('focus', enter);
+    trigger.addEventListener('blur', leave);
+  }
+</script>
+
+<style>
+  .mascot-logo {
+    position: relative;
+    display: block;
+    width: 120px;
+    height: 48px;
+  }
+
+  .mascot-static,
+  .mascot-anim {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .mascot-anim {
+    visibility: hidden;
+  }
+
+  .mascot-logo:global(.is-ready) .mascot-anim {
+    visibility: visible;
+  }
+
+  .mascot-logo:global(.is-ready) .mascot-static {
+    visibility: hidden;
+  }
+</style>

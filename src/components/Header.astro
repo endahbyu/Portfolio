@@ -1,6 +1,7 @@
 ---
 import { NAV, SITE } from '@/consts';
 import { stripBase, withBase } from '@/lib/url';
+import MascotLogo from './MascotLogo.astro';
 
 // NAV holds site paths ('/work/'); compare against the path without the base.
 const path = stripBase(Astro.url.pathname);
@@ -8,7 +9,9 @@ const isActive = (href: string) => path === href || path.startsWith(href);
 ---
 
 <header class="container site-header">
-  <a href={withBase('/')} class="logo">{SITE.title}</a>
+  <a href={withBase('/')} class="logo" aria-label={`${SITE.title}, home`}>
+    <MascotLogo />
+  </a>
   <nav aria-label="Main">
     <ul>
       {
@@ -27,15 +30,15 @@ const isActive = (href: string) => path === href || path.startsWith(href);
 <style>
   .site-header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     padding-block: var(--space-6);
   }
 
   .logo {
-    font-family: var(--font-serif);
-    font-size: var(--step-1);
-    text-decoration: none;
+    display: block;
+    flex-shrink: 0;
+    line-height: 0;
   }
 
   ul {

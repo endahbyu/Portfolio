@@ -1,0 +1,433 @@
+---
+/**
+ * Home · (04) Contact (Figma: Home › Contact — window canvas), after paper.design.
+ * Draggable windows on a paper grid. Drag by the title bar (4px threshold), the window
+ * you touch comes to the front, × minimises it to the tray, Reset puts everything back.
+ * Keyboard: focus a title bar and use the arrow keys (Shift = bigger steps).
+ * "View as list" stacks the windows; small screens always get the stacked list.
+ * One primary window: email.me.
+ */
+import { CONTACT } from '@/consts';
+import MascotLine from '@/components/MascotLine.astro';
+
+type Win = { id: string; title: string; x: number; y: number; w: number; primary?: boolean; minimised?: boolean };
+const W = 1440;
+const wins: Win[] = [
+  { id: 'email', title: 'email.me', x: 760, y: 132, w: 320, primary: true },
+  { id: 'rive', title: 'endah.rive', x: 1112, y: 96, w: 220 },
+  { id: 'book', title: 'book.cover', x: 456, y: 344, w: 260 },
+  { id: 'figma', title: 'figma.app', x: 120, y: 420, w: 280 },
+  { id: 'fact', title: 'fact.txt', x: 1056, y: 452, w: 280 },
+  { id: 'fact2', title: 'fact-02.txt', x: 768, y: 520, w: 240 },
+  { id: 'notes', title: 'notes.txt', x: 456, y: 96, w: 240, minimised: true },
+];
+const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
+---
+
+<section id="contact" class="ct" aria-labelledby="ct-title" data-ruler-label="04 Contact" data-ct>
+  <div class="ct__heading">
+    <p class="eyebrow">(04) Contact</p>
+    <h2 id="ct-title" class="t-h2">Say hello.</h2>
+    <p class="t-body t-muted" data-ct-hint>Drag the windows around. Close one and it waits in the tray below.</p>
+  </div>
+
+  <div class="ct__canvas" data-ct-canvas>
+    {
+      wins.map((w, i) => (
+        <article
+          class:list={['win', { 'win--primary': w.primary }]}
+          style={`--x: ${pct(w.x)}; --y: ${w.y}px; --w: ${w.w}px; z-index: ${i + 1}`}
+          aria-label={w.title}
+          data-win={w.id}
+          data-title={w.title}
+          hidden={w.minimised}
+        >
+          <div class="win__bar">
+            <button class="win__handle t-mono" type="button" data-win-handle aria-label={`${w.title}, move with arrow keys`}>
+              {w.title}
+            </button>
+            <button class="win__close t-mono" type="button" data-win-close aria-label={`Minimise ${w.title}`}>
+              ×
+            </button>
+          </div>
+          <div class="win__body t-body">
+            {w.id === 'email' && (
+              <p>
+                Have a project in mind? Write to <a href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a> and I’ll
+                reply within two days.
+              </p>
+            )}
+            {w.id === 'rive' && (
+              <div class="win__media">
+                <MascotLine width={150} label="Endah’s mascot" />
+              </div>
+            )}
+            {w.id === 'book' && (
+              <>
+                <div class="win__media win__media--tall">
+                  <span class="eyebrow">Book cover</span>
+                </div>
+                <p>Currently reading: Grid Systems by Josef Müller-Brockmann.</p>
+              </>
+            )}
+            {w.id === 'figma' && <p>Tools I reach for: Figma, Rive, Astro and Penpot.</p>}
+            {w.id === 'fact' && <p>I sketch every interface on paper before opening Figma.</p>}
+            {w.id === 'fact2' && <p>I collect old magazines for their grids.</p>}
+            {w.id === 'notes' && <p>Placeholder note — a line about what you are working on right now.</p>}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+
+  <div class="ct__footer">
+    <div class="ct__tray" data-ct-tray>
+      <span class="eyebrow">Minimised</span>
+      <ul data-ct-tray-list></ul>
+    </div>
+    <div class="ct__actions">
+      <button class="btn" type="button" data-ct-list aria-pressed="false">View as list</button>
+      <button class="btn" type="button" data-ct-reset>Reset layout</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const ct = document.querySelector<HTMLElement>('[data-ct]');
+  if (ct) {
+    const canvas = ct.querySelector<HTMLElement>('[data-ct-canvas]')!;
+    const trayList = ct.querySelector<HTMLUListElement>('[data-ct-tray-list]')!;
+    const listBtn = ct.querySelector<HTMLButtonElement>('[data-ct-list]')!;
+    const wins = [...ct.querySelectorAll<HTMLElement>('[data-win]')];
+    const initialHidden = new Map(wins.map((w) => [w, w.hidden]));
+    const wide = window.matchMedia('(min-width: 1024px)');
+    let z = wins.length;
+
+    const offsets = new Map<HTMLElement, { x: number; y: number }>();
+    const setOffset = (w: HTMLElement, x: number, y: number) => {
+      // keep at least 48px of the window inside the canvas
+      const c = canvas.getBoundingClientRect();
+      const base = { left: w.offsetLeft, top: w.offsetTop };
+      const minX = -base.left - w.offsetWidth + 48;
+      const maxX = c.width - base.left - 48;
+      const minY = -base.top;
+      const maxY = c.height - base.top - 48;
+      x = Math.min(maxX, Math.max(minX, x));
+      y = Math.min(maxY, Math.max(minY, y));
+      offsets.set(w, { x, y });
+      w.style.translate = `${x}px ${y}px`;
+    };
+    const front = (w: HTMLElement) => (w.style.zIndex = String(++z));
+
+    const renderTray = () => {
+      trayList.replaceChildren(
+        ...wins
+          .filter((w) => w.hidden)
+          .map((w) => {
+            const li = document.createElement('li');
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ct__tab t-mono';
+            b.textContent = w.dataset.title!;
+            b.setAttribute('aria-label', `Restore ${w.dataset.title}`);
+            b.addEventListener('click', () => {
+              w.hidden = false;
+              front(w);
+              renderTray();
+              w.querySelector<HTMLElement>('[data-win-handle]')?.focus();
+            });
+            li.append(b);
+            return li;
+          }),
+      );
+    };
+
+    for (const w of wins) {
+      const handle = w.querySelector<HTMLElement>('[data-win-handle]')!;
+      const close = w.querySelector<HTMLElement>('[data-win-close]')!;
+
+      w.addEventListener('pointerdown', () => front(w));
+
+      close.addEventListener('click', () => {
+        w.hidden = true;
+        renderTray();
+        trayList.lastElementChild?.querySelector('button')?.focus();
+      });
+
+      let start: { x: number; y: number; ox: number; oy: number } | null = null;
+      let dragging = false;
+      handle.addEventListener('pointerdown', (e) => {
+        if (!wide.matches || ct.classList.contains('is-list') || e.button !== 0) return;
+        const o = offsets.get(w) ?? { x: 0, y: 0 };
+        start = { x: e.clientX, y: e.clientY, ox: o.x, oy: o.y };
+        dragging = false;
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (!dragging && Math.hypot(dx, dy) < 4) return;
+        dragging = true;
+        w.classList.add('is-dragging');
+        setOffset(w, start.ox + dx, start.oy + dy);
+      });
+      const end = () => {
+        start = null;
+        w.classList.remove('is-dragging');
+      };
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+
+      handle.addEventListener('keydown', (e) => {
+        if (!wide.matches || ct.classList.contains('is-list')) return;
+        const step = e.shiftKey ? 48 : 12;
+        const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const o = offsets.get(w) ?? { x: 0, y: 0 };
+        front(w);
+        setOffset(w, o.x + d[0], o.y + d[1]);
+      });
+    }
+
+    ct.querySelector('[data-ct-reset]')!.addEventListener('click', () => {
+      offsets.clear();
+      wins.forEach((w, i) => {
+        w.style.translate = '';
+        w.style.zIndex = String(i + 1);
+        w.hidden = initialHidden.get(w)!;
+      });
+      z = wins.length;
+      renderTray();
+    });
+
+    listBtn.addEventListener('click', () => {
+      const on = ct.classList.toggle('is-list');
+      listBtn.setAttribute('aria-pressed', String(on));
+      listBtn.textContent = on ? 'View as canvas' : 'View as list';
+    });
+
+    renderTray();
+  }
+</script>
+
+<style>
+  .ct {
+    position: relative;
+    display: grid;
+    padding: 96px var(--space-gap-lg) 32px;
+    background-color: var(--color-bg-default);
+    background-image:
+      linear-gradient(to right, var(--color-grid-paper) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-grid-paper) 1px, transparent 1px);
+    background-size: 24px 24px;
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .ct__heading {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-gap-sm);
+    max-width: 320px;
+    margin-left: calc(var(--size-module) - var(--space-gap-lg));
+  }
+
+  .ct__canvas {
+    position: relative;
+    margin-top: -160px;
+    margin-inline: calc(var(--space-gap-lg) * -1);
+    height: 680px;
+  }
+
+  .win {
+    position: absolute;
+    top: calc(var(--y) - 96px);
+    left: var(--x);
+    width: var(--w);
+    background: var(--color-bg-default);
+    border: 1px solid var(--color-border-strong);
+    box-shadow: 4px 4px 0 var(--color-border-strong);
+  }
+
+  .win[hidden] {
+    display: none;
+  }
+
+  .win--primary {
+    border-color: var(--color-text-default);
+    box-shadow: 4px 4px 0 var(--color-text-default);
+  }
+
+  .win.is-dragging {
+    box-shadow: 8px 8px 0 var(--color-border-strong);
+  }
+
+  .win--primary.is-dragging {
+    box-shadow: 8px 8px 0 var(--color-text-default);
+  }
+
+  .win__bar {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .win__handle,
+  .win__close {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-geist-mono);
+  }
+
+  .win__handle {
+    flex: 1;
+    padding: 8px 12px;
+    text-align: left;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .win.is-dragging .win__handle {
+    cursor: grabbing;
+  }
+
+  .win__close {
+    width: 36px;
+    cursor: pointer;
+  }
+
+  .win__close:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  .win__handle:focus-visible,
+  .win__close:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .win__body {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .win__body a {
+    text-underline-offset: 0.2em;
+  }
+
+  .win__media {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 188 / 160;
+    background: var(--color-bg-muted);
+  }
+
+  .win__media--tall {
+    aspect-ratio: 228 / 160;
+  }
+
+  .ct__footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-gap-sm);
+    margin-left: calc(var(--size-module) - var(--space-gap-lg));
+  }
+
+  .ct__tray {
+    display: flex;
+    align-items: center;
+    gap: var(--space-gap-xs);
+  }
+
+  .ct__tray ul {
+    display: flex;
+    gap: var(--space-gap-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ct__tray :global(.ct__tab) {
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-bg-default);
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .ct__tray :global(.ct__tab:hover) {
+    border-color: var(--color-text-default);
+  }
+
+  .ct__actions {
+    display: flex;
+    gap: var(--space-gap-xs);
+  }
+
+  /* ---------- stacked list (toggle, and always on small screens) ---------- */
+  .ct.is-list .ct__canvas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    align-items: start;
+    gap: var(--space-gap-md);
+    height: auto;
+    margin: var(--space-gap-lg) 0;
+  }
+
+  .ct.is-list .win {
+    position: static;
+    width: auto;
+    translate: none !important;
+  }
+
+  .ct.is-list .win__handle {
+    cursor: default;
+  }
+
+  @media (max-width: 1023px) {
+    .ct {
+      padding: 96px var(--space-gap-lg) 40px;
+    }
+
+    .ct__heading,
+    .ct__footer {
+      margin-left: 0;
+    }
+
+    .ct__canvas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      align-items: start;
+      gap: var(--space-gap-md);
+      height: auto;
+      margin: var(--space-gap-lg) 0;
+    }
+
+    .win {
+      position: static;
+      width: auto;
+      translate: none !important;
+    }
+
+    .win__handle {
+      cursor: default;
+    }
+
+    [data-ct-list] {
+      display: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ct {
+      padding: 72px var(--space-inset-cell-mobile) 32px;
+    }
+  }
+</style>

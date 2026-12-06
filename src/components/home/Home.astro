@@ -1,0 +1,19 @@
+---
+/**
+ * Home page body. Rendered by / and by /about/ (same page, About panel open).
+ * Order: Hero → (01) Selected work → (02) UI Exploration → (03) Approach → (04) Contact.
+ */
+import Hero from './Hero.astro';
+import SelectedWork from './SelectedWork.astro';
+import ExplorationCarousel from '@/components/ExplorationCarousel.astro';
+import Approach from './Approach.astro';
+import Contact from './Contact.astro';
+import ScrollRuler from './ScrollRuler.astro';
+---
+
+<ScrollRuler />
+<Hero />
+<SelectedWork />
+<ExplorationCarousel />
+<Approach />
+<Contact />

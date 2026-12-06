@@ -1,0 +1,191 @@
+---
+/**
+ * Left ruler that doubles as the page scrollbar (Figma: Home › Ruler · left (scrollbar)),
+ * after scrollbar-but-cooler.vercel.app.
+ * The whole page is mapped onto the rail: 8px minor / 24px major ticks, a longer tick and
+ * a vertical label where each section starts ([data-ruler-label]), and a line for the
+ * current position. Ticks near the pointer magnify; click or drag to scrub.
+ * Desktop with a fine pointer only (≥1024px); the native scrollbar is hidden there.
+ * Decorative duplicate of native scrolling, so it is hidden from assistive tech.
+ */
+---
+
+<div class="ruler" aria-hidden="true" data-ruler>
+  <svg class="ruler__svg" data-ruler-svg></svg>
+  <div class="ruler__labels" data-ruler-labels></div>
+  <span class="ruler__pos" data-ruler-pos></span>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-ruler]');
+  const mq = window.matchMedia('(min-width: 1024px) and (pointer: fine)');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  if (root) {
+    const svg = root.querySelector<SVGSVGElement>('[data-ruler-svg]')!;
+    const labelsEl = root.querySelector<HTMLElement>('[data-ruler-labels]')!;
+    const pos = root.querySelector<HTMLElement>('[data-ruler-pos]')!;
+    type Tick = { el: SVGLineElement; y: number; base: number };
+    let ticks: Tick[] = [];
+    let H = 0;
+    let pointerY: number | null = null;
+    let raf = 0;
+
+    const docMax = () => document.documentElement.scrollHeight - innerHeight;
+
+    function layout() {
+      if (!mq.matches) return;
+      H = root!.clientHeight;
+      svg.setAttribute('viewBox', `0 0 24 ${H}`);
+      svg.replaceChildren();
+      ticks = [];
+      for (let y = 0; y <= H; y += 8) {
+        const base = y % 24 === 0 ? 6 : 3;
+        const el = document.createElementNS(NS, 'line');
+        el.setAttribute('x1', '24');
+        el.setAttribute('x2', String(24 - base));
+        el.setAttribute('y1', String(y + 0.5));
+        el.setAttribute('y2', String(y + 0.5));
+        svg.append(el);
+        ticks.push({ el, y, base });
+      }
+      const docH = document.documentElement.scrollHeight;
+      labelsEl.replaceChildren();
+      document.querySelectorAll<HTMLElement>('[data-ruler-label]').forEach((s, i) => {
+        if (i === 0) return; // hero = the top of the rail
+        const y = Math.round(((s.getBoundingClientRect().top + scrollY) / docH) * H);
+        const mark = document.createElementNS(NS, 'line');
+        mark.setAttribute('class', 'is-section');
+        mark.setAttribute('x1', '4');
+        mark.setAttribute('x2', '24');
+        mark.setAttribute('y1', String(y + 0.5));
+        mark.setAttribute('y2', String(y + 0.5));
+        svg.append(mark);
+        const label = document.createElement('span');
+        label.textContent = s.dataset.rulerLabel!;
+        label.style.top = `${y + 4}px`;
+        labelsEl.append(label);
+      });
+      update();
+    }
+
+    function update() {
+      const p = docMax() > 0 ? scrollY / docMax() : 0;
+      pos.style.transform = `translateY(${Math.round(p * (H - 1))}px)`;
+      for (const t of ticks) {
+        let len = t.base;
+        if (pointerY !== null && !reduced.matches) {
+          const d = Math.abs(t.y - pointerY);
+          if (d < 48) len = t.base + (16 - t.base) * Math.cos((d / 48) * (Math.PI / 2));
+        }
+        t.el.setAttribute('x2', String(24 - len));
+      }
+    }
+
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+
+    const scrubTo = (clientY: number) => {
+      const y = clientY - root!.getBoundingClientRect().top;
+      window.scrollTo({ top: (y / H) * docMax(), behavior: 'instant' as ScrollBehavior });
+    };
+
+    root.addEventListener('pointermove', (e) => {
+      pointerY = e.clientY - root.getBoundingClientRect().top;
+      if (root.hasPointerCapture(e.pointerId)) scrubTo(e.clientY);
+      schedule();
+    });
+    root.addEventListener('pointerleave', () => {
+      pointerY = null;
+      schedule();
+    });
+    root.addEventListener('pointerdown', (e) => {
+      root.setPointerCapture(e.pointerId);
+      scrubTo(e.clientY);
+    });
+
+    const apply = () => {
+      document.documentElement.classList.toggle('has-ruler', mq.matches);
+      layout();
+    };
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', layout);
+    mq.addEventListener('change', apply);
+    new ResizeObserver(layout).observe(document.body);
+    document.fonts?.ready.then(layout);
+    apply();
+  }
+</script>
+
+<style>
+  .ruler {
+    display: none;
+  }
+
+  @media (min-width: 1024px) and (pointer: fine) {
+    :global(html.has-ruler) {
+      scrollbar-width: none;
+    }
+
+    :global(html.has-ruler::-webkit-scrollbar) {
+      display: none;
+    }
+
+    .ruler {
+      position: fixed;
+      top: var(--size-header);
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+      display: block;
+      width: 24px;
+      background: var(--color-bg-default);
+      border-right: 1px solid var(--color-border-default);
+      cursor: ns-resize;
+      touch-action: none;
+      user-select: none;
+    }
+  }
+
+  .ruler__svg {
+    position: absolute;
+    inset: 0;
+    width: 24px;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .ruler__svg :global(line) {
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+
+  .ruler__svg :global(line.is-section) {
+    stroke: var(--color-text-default);
+  }
+
+  .ruler__labels :global(span) {
+    position: absolute;
+    left: 5px;
+    writing-mode: vertical-rl;
+    font-family: var(--font-geist-mono);
+    font-size: 10px;
+    line-height: 12px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .ruler__pos {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 24px;
+    height: 1px;
+    background: var(--color-text-default);
+  }
+</style>

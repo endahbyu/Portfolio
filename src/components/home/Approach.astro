@@ -1,0 +1,187 @@
+---
+/**
+ * Home · (03) Approach (Figma: Home › Approach, component Approach Cell), after the
+ * heronaiapp.com "Problems" grid. Four steps; each ends in something concrete for the client.
+ * Cells: label + [NN] index, dashed divider, isometric line icon, dashed divider, title, body.
+ * Motion: icons draw in once when the section enters the viewport (solid edges trace,
+ * hidden edges fade after), staggered per cell. No hover. Reduced motion: static.
+ * Copy is placeholder — Endah to replace.
+ */
+import IsoIcon, { type IsoShape } from './IsoIcon.astro';
+
+const steps: { label: string; shape: IsoShape; title: string; body: string }[] = [
+  {
+    label: 'Listen',
+    shape: 'listen',
+    title: 'We start with your goals',
+    body: 'A short call and an audit of what exists. You get a one-page brief we both agree on.',
+  },
+  {
+    label: 'Shape',
+    shape: 'shape',
+    title: 'Structure before pixels',
+    body: 'Flows, wireframes and a visual direction. You get wireframes and a moodboard to react to.',
+  },
+  {
+    label: 'Craft',
+    shape: 'craft',
+    title: 'Details that hold up',
+    body: 'UI, design system and prototype. You get a dev-ready Figma file, not just pretty screens.',
+  },
+  {
+    label: 'Ship',
+    shape: 'ship',
+    title: 'Launched, then refined',
+    body: 'Handoff, QA alongside your developers, then iteration. You get a live product, not a deck.',
+  },
+];
+---
+
+<section id="approach" class="ap" aria-labelledby="ap-title" data-ruler-label="03 Approach" data-ap>
+  <header class="section-head">
+    <div class="section-head__title">
+      <p class="eyebrow">(03) Approach</p>
+      <h2 id="ap-title" class="t-h2">How we’ll work together</h2>
+    </div>
+    <p class="t-body-lg t-muted ap__intro">
+      Four steps, each with something concrete in your hands at the end. Placeholder copy — edit to match how you
+      really work.
+    </p>
+  </header>
+
+  <ol class="ap__cells">
+    {
+      steps.map((s, i) => (
+        <li class="ap__cell" style={`--i: ${i}`}>
+          <div class="ap__cell-head">
+            <span class="t-category">{s.label}</span>
+            <span class="t-mono t-muted" aria-hidden="true">
+              [{String(i + 1).padStart(2, '0')}]
+            </span>
+          </div>
+          <div class="ap__art">
+            <IsoIcon shape={s.shape} />
+          </div>
+          <div class="ap__text">
+            <h3 class="t-h4">{s.title}</h3>
+            <p class="t-body t-muted">{s.body}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  const ap = document.querySelector<HTMLElement>('[data-ap]');
+  if (ap && 'IntersectionObserver' in window) {
+    ap.classList.add('is-armed');
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        ap.classList.add('is-drawn');
+        io.disconnect();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(ap);
+  }
+</script>
+
+<style>
+  .ap {
+    display: grid;
+    gap: var(--space-gap-lg);
+    padding: 160px var(--space-gap-lg) 80px;
+  }
+
+  .ap__intro {
+    max-width: 26.25rem;
+  }
+
+  .ap__cells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-border-default);
+    border-left: 1px solid var(--color-border-default);
+  }
+
+  .ap__cell {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    border-right: 1px solid var(--color-border-default);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .ap__cell-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px dashed var(--color-border-default);
+  }
+
+  .ap__art {
+    display: grid;
+    place-items: center;
+    height: 360px;
+    border-bottom: 1px dashed var(--color-border-default);
+  }
+
+  .ap__text {
+    display: grid;
+    align-content: start;
+    gap: var(--space-gap-sm);
+    padding: 32px 24px 40px;
+  }
+
+  .ap__text p {
+    max-width: 34ch;
+  }
+
+  /* draw-in (only when JS armed it and motion is allowed) */
+  @media (prefers-reduced-motion: no-preference) {
+    .ap.is-armed :global(.iso__solid path) {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+
+    .ap.is-armed :global(.iso__dash) {
+      opacity: 0;
+    }
+
+    .ap.is-drawn :global(.iso__solid path) {
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 900ms var(--motion-ease-out) calc(var(--i) * 150ms);
+    }
+
+    .ap.is-drawn :global(.iso__dash) {
+      opacity: 1;
+      transition: opacity 400ms var(--motion-ease-out) calc(var(--i) * 150ms + 600ms);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .ap__cells {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ap {
+      padding: 96px var(--space-inset-cell-mobile) 56px;
+    }
+
+    .ap__cells {
+      grid-template-columns: 1fr;
+    }
+
+    .ap__art {
+      height: 200px;
+      --iso-size: 160px;
+    }
+  }
+</style>

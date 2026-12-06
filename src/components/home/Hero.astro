@@ -1,0 +1,287 @@
+---
+/**
+ * Home · Hero (Figma: Home › Hero).
+ * Top ruler (hero only): px from the left hairline, a cursor line shows the pointer's x.
+ * Grid: hairlines one module in from each edge, a quarter arc, grid dots, orange blocks.
+ * The line mascot lounges on the left blocks until the Rive version lands.
+ */
+import { withBase } from '@/lib/url';
+import MascotLine from '@/components/MascotLine.astro';
+---
+
+<section class="hero" aria-labelledby="hero-title" data-hero data-ruler-label="Hero">
+  <div class="hero__ruler" aria-hidden="true" data-hero-ruler>
+    <div class="hero__ticks"></div>
+    <div class="hero__labels" data-hero-labels></div>
+    <div class="hero__cursor" data-hero-cursor><span data-hero-cursor-value>0</span></div>
+  </div>
+
+  <div class="hero__grid" aria-hidden="true">
+    <span class="hero__line hero__line--l"></span>
+    <span class="hero__line hero__line--r"></span>
+    <span class="hero__arc"></span>
+    <span class="hero__dot" style="--x: 0; --y: 232px"></span>
+    <span class="hero__dot" style="--x: 0; --y: calc(100% - var(--size-module) * 2)"></span>
+    <span class="hero__dot hero__dot--r" style="--y: calc(100% - var(--size-module) * 2)"></span>
+
+    <span class="block b1" style="left: 0; bottom: var(--size-module)"></span>
+    <span class="block b3" style="left: 0; bottom: 0"></span>
+    <span class="block block--half b1" style="left: var(--size-module); bottom: 0"></span>
+
+    <span class="block b1" style="right: 0; bottom: var(--size-module)"></span>
+    <span class="block b2" style="right: 0; bottom: 0"></span>
+    <span class="block b3" style="right: var(--size-module); bottom: 0"></span>
+    <span class="block block--diamond b3"></span>
+
+    <MascotLine width={200} class="hero__mascot" />
+  </div>
+
+  <div class="hero__content">
+    <p class="eyebrow">Product &amp; editorial designer</p>
+    <h1 id="hero-title" class="t-display">Interfaces with<br /> personality.</h1>
+    <p class="t-body-lg t-muted hero__lede">
+      UI/UX, web and editorial design. Placeholder positioning line — write yours here.
+    </p>
+    <div class="hero__ctas">
+      <a class="btn btn--primary" href={withBase('/#selected-work')}>View work</a>
+      <a class="btn" href={withBase('/#contact')}>Work with me</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const ruler = hero?.querySelector<HTMLElement>('[data-hero-ruler]');
+  if (hero && ruler) {
+    const labels = ruler.querySelector<HTMLElement>('[data-hero-labels]')!;
+    const cursor = ruler.querySelector<HTMLElement>('[data-hero-cursor]')!;
+    const value = cursor.querySelector<HTMLElement>('[data-hero-cursor-value]')!;
+    const origin = () => parseFloat(getComputedStyle(hero).getPropertyValue('--size-module')) || 120;
+
+    const draw = () => {
+      const o = origin();
+      const w = ruler.clientWidth;
+      const step = w < 768 ? 240 : 120;
+      labels.replaceChildren(
+        ...Array.from({ length: Math.floor((w - o) / step) + 1 }, (_, i) => {
+          const s = document.createElement('span');
+          s.textContent = String(i * step);
+          s.style.left = `${o + i * step + 3}px`;
+          return s;
+        }),
+      );
+    };
+
+    let raf = 0;
+    hero.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const x = e.clientX - hero.getBoundingClientRect().left;
+        cursor.style.transform = `translateX(${x}px)`;
+        value.textContent = String(Math.round(x - origin()));
+        cursor.classList.add('is-on');
+      });
+    });
+    hero.addEventListener('pointerleave', () => cursor.classList.remove('is-on'));
+
+    draw();
+    new ResizeObserver(draw).observe(ruler);
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: clamp(560px, calc(100svh - var(--size-header)), 760px);
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-border-default);
+    isolation: isolate;
+  }
+
+  /* ---------- top ruler ---------- */
+  .hero__ruler {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 24px;
+    border-bottom: 1px solid var(--color-border-default);
+    background: var(--color-bg-default);
+    z-index: 2;
+    font-family: var(--font-geist-mono);
+    font-size: 10px;
+    line-height: 12px;
+    color: var(--color-text-muted);
+  }
+
+  .hero__ticks {
+    position: absolute;
+    inset: 12px 0 0;
+    background:
+      repeating-linear-gradient(to right, var(--color-border-strong) 0 1px, transparent 1px 120px) var(--size-module) 0 / auto 12px no-repeat,
+      repeating-linear-gradient(to right, var(--color-border-default) 0 1px, transparent 1px 8px) var(--size-module) 6px / auto 6px no-repeat;
+  }
+
+  .hero__labels :global(span) {
+    position: absolute;
+    top: 2px;
+  }
+
+  .hero__cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 24px;
+    border-left: 1px solid var(--color-text-default);
+    opacity: 0;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+    pointer-events: none;
+  }
+
+  .hero__cursor.is-on {
+    opacity: 1;
+  }
+
+  .hero__cursor span {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    padding: 1px 4px;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- grid & blocks ---------- */
+  .hero__grid {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .hero__line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-border-default);
+  }
+
+  .hero__line--l {
+    left: var(--size-module);
+  }
+
+  .hero__line--r {
+    right: var(--size-module);
+  }
+
+  .hero__arc {
+    position: absolute;
+    left: calc(var(--size-module) - 472px);
+    top: -700px;
+    width: 944px;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-border-default);
+    border-radius: 50%;
+  }
+
+  .hero__dot {
+    position: absolute;
+    left: calc(var(--size-module) - 2px);
+    top: calc(var(--y) - 2px);
+    width: 4px;
+    height: 4px;
+    background: var(--color-grid-dot);
+  }
+
+  .hero__dot--r {
+    left: auto;
+    right: calc(var(--size-module) - 3px);
+  }
+
+  .block {
+    position: absolute;
+    width: var(--size-module);
+    height: var(--size-module);
+  }
+
+  .block--half {
+    width: calc(var(--size-module) / 2);
+    height: calc(var(--size-module) / 2);
+  }
+
+  .block--diamond {
+    right: calc(var(--size-module) / 2 - var(--size-module) * 0.35);
+    bottom: calc(var(--size-module) * 2 + var(--size-module) * 0.15);
+    width: calc(var(--size-module) * 0.7);
+    height: calc(var(--size-module) * 0.7);
+    transform: rotate(45deg);
+  }
+
+  .b1 {
+    background: var(--color-block-1);
+  }
+
+  .b2 {
+    background: var(--color-block-2);
+  }
+
+  .b3 {
+    background: var(--color-block-3);
+  }
+
+  .hero__grid :global(.hero__mascot) {
+    position: absolute;
+    left: 40px;
+    bottom: calc(var(--size-module) * 2);
+  }
+
+  /* ---------- content ---------- */
+  .hero__content {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-gap-lg);
+    padding: 64px var(--space-gap-md) 0;
+    text-align: center;
+  }
+
+  .hero__content h1 {
+    margin-top: calc(var(--space-gap-md) * -0.5);
+  }
+
+  .hero__lede {
+    max-width: 35rem;
+    text-wrap: balance;
+  }
+
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  @media (max-width: 1023px) {
+    .hero__grid :global(.hero__mascot) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero {
+      height: auto;
+      min-height: 560px;
+      padding-block: 96px calc(var(--size-module) * 3 + 16px);
+    }
+
+    /* keep text clear of the hairlines */
+    .hero__content {
+      padding-inline: calc(var(--size-module) + 12px);
+    }
+
+    .hero__arc {
+      display: none;
+    }
+  }
+</style>

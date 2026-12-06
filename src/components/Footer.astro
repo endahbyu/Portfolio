@@ -1,19 +1,177 @@
 ---
-import { SITE } from '@/consts';
+/**
+ * Site footer (Figma: Home › Footer), after heronaiapp.com.
+ * Cell grid: statement · Pages · Elsewhere / Based in · New project · Say hello, plus a
+ * mascot cell; then the "design" wordmark and a bottom bar with © and Back to top.
+ */
+import { CONTACT, SITE, SOCIAL } from '@/consts';
+import { withBase } from '@/lib/url';
+import MascotLine from './MascotLine.astro';
+import Wordmark from './Wordmark.astro';
 
 const year = new Date().getFullYear();
+const pages = [
+  { href: '/', label: 'Home' },
+  { href: '/work/', label: 'Work' },
+  { href: '/#ui-exploration', label: 'UI Exploration' },
+  { href: '/about/', label: 'About' },
+];
 ---
 
-<footer class="container site-footer">
-  <p>© {year} {SITE.author}</p>
+<footer class="ft" data-ruler-label="Footer">
+  <div class="ft__cells">
+    <div class="ft__cell ft__statement">
+      <p class="t-h3">Interfaces with personality.</p>
+    </div>
+    <nav class="ft__cell" aria-labelledby="ft-pages">
+      <h2 id="ft-pages" class="eyebrow">Pages</h2>
+      <ul>
+        {pages.map((p) => <li><a class="t-body-lg" href={withBase(p.href)}>{p.label}</a></li>)}
+      </ul>
+    </nav>
+    <nav class="ft__cell" aria-labelledby="ft-elsewhere">
+      <h2 id="ft-elsewhere" class="eyebrow">Elsewhere</h2>
+      <ul>
+        {
+          SOCIAL.map((s) => (
+            <li>
+              <a class="t-body-lg" href={s.href} rel="me noopener">
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="ft__cell ft__mascot" aria-hidden="true">
+      <MascotLine width={200} />
+    </div>
+    <div class="ft__cell">
+      <h2 class="eyebrow">Based in</h2>
+      <p class="t-body-lg">{CONTACT.city}</p>
+    </div>
+    <div class="ft__cell">
+      <h2 class="eyebrow">New project</h2>
+      <a class="t-body-lg" href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a>
+    </div>
+    <div class="ft__cell">
+      <h2 class="eyebrow">Say hello</h2>
+      <a class="t-body-lg" href={`mailto:${CONTACT.sayHello}`}>{CONTACT.sayHello}</a>
+    </div>
+  </div>
+
+  <Wordmark />
+
+  <div class="ft__bar">
+    <p class="eyebrow">© {year} {SITE.author}</p>
+    <a href="#top" class="ft__top">Back to top <span aria-hidden="true">↑</span></a>
+  </div>
 </footer>
 
 <style>
-  .site-footer {
-    padding-block: var(--space-12) var(--space-8);
-    margin-top: var(--space-24);
-    border-top: 1px solid var(--color-line);
-    color: var(--color-muted);
-    font-size: var(--step--1);
+  .ft {
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .ft__cells {
+    display: grid;
+    grid-template-columns: 480fr 288fr 288fr 360fr;
+    grid-template-rows: 280px 200px;
+  }
+
+  .ft__cell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-gap-md);
+    padding: var(--space-gap-md);
+    border-right: 1px solid var(--color-border-default);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .ft__statement p {
+    text-transform: uppercase;
+    max-width: 14ch;
+  }
+
+  .ft__mascot {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    justify-content: flex-start;
+    align-items: center;
+    border-right: 0;
+  }
+
+  .ft__cell ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ft__cell a {
+    text-decoration: none;
+  }
+
+  .ft__cell a:hover {
+    text-decoration: underline;
+  }
+
+  .ft__bar {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .ft__bar > * {
+    display: flex;
+    align-items: center;
+    padding: 20px var(--space-gap-md);
+  }
+
+  .ft__top {
+    border-left: 1px solid var(--color-border-default);
+    text-decoration: none;
+  }
+
+  .ft__top:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  @media (max-width: 1023px) {
+    .ft__cells {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+    }
+
+    .ft__statement {
+      grid-column: 1 / -1;
+    }
+
+    .ft__mascot {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .ft__cell {
+      min-height: 160px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ft__cells {
+      grid-template-columns: 1fr;
+    }
+
+    .ft__cell {
+      min-height: 0;
+      padding: var(--space-gap-md) var(--space-inset-cell-mobile);
+      border-right: 0;
+    }
+
+    .ft__mascot {
+      display: none;
+    }
   }
 </style>

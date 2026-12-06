@@ -7,9 +7,27 @@ export const SITE = {
 };
 
 // Site paths without the base; wrap with withBase() when rendering.
+// `about` opens the About slide panel (URL /about/) instead of a separate page.
 export const NAV = [
+  { href: '/', label: 'Home' },
+  { href: '/about/', label: 'About', panel: true },
   { href: '/work/', label: 'Work' },
-  { href: '/about/', label: 'About' },
+  { href: '/#ui-exploration', label: 'UI Exploration' },
+] as const;
+
+// Placeholder contact details — replace with the real ones.
+export const CONTACT = {
+  newProject: 'hello@example.com',
+  sayHello: 'hi@example.com',
+  city: 'Kuala Lumpur, Malaysia',
+  timeZone: 'Asia/Kuala_Lumpur',
+};
+
+export const SOCIAL = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
+  { label: 'Instagram', href: 'https://www.instagram.com/' },
+  { label: 'Dribbble', href: 'https://dribbble.com/' },
+  { label: 'Read.cv', href: 'https://read.cv/' },
 ];
 
 export const DISCIPLINES = ['editorial', 'ui-ux'] as const;

@@ -1,5 +1,8 @@
 ---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import '@/styles/global.css';
+import AboutPanel from '@/components/AboutPanel.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import { SITE } from '@/consts';
@@ -9,9 +12,13 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  /** Render the About slide panel on this page (Home and /about/). */
+  withAbout?: boolean;
+  /** Render with the About panel already open (the /about/ route). */
+  aboutOpen?: boolean;
 }
 
-const { title, description = SITE.description, image } = Astro.props;
+const { title, description = SITE.description, image, withAbout = false, aboutOpen = false } = Astro.props;
 const pageTitle = title ? `${title} — ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site) : undefined;
@@ -39,9 +46,10 @@ const ogImage = image ? new URL(image, Astro.site) : undefined;
     {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
   </head>
-  <body>
+  <body id="top">
     <a class="visually-hidden" href="#main">Skip to content</a>
-    <Header />
+    <Header aboutOpen={aboutOpen} />
+    {withAbout && <AboutPanel open={aboutOpen} />}
     <main id="main">
       <slot />
     </main>

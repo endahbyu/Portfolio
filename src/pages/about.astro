@@ -1,20 +1,12 @@
 ---
+/**
+ * /about/ is the Home page with the About slide panel open (Figma: About panel — open).
+ * Closing the panel returns the URL to /.
+ */
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Home from '@/components/home/Home.astro';
 ---
 
-<BaseLayout title="About">
-  <div class="container">
-    <h1 class="title">About</h1>
-    <div class="prose">
-      <p>Placeholder bio — siapa kamu, cara kerja kamu, dan apa yang sedang kamu cari.</p>
-      <p>Contact: <a href="mailto:hello@example.com">hello@example.com</a></p>
-    </div>
-  </div>
+<BaseLayout title="About" withAbout aboutOpen>
+  <Home />
 </BaseLayout>
-
-<style>
-  .title {
-    font-size: var(--step-5);
-    padding-block: var(--space-12);
-  }
-</style>

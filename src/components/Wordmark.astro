@@ -1,0 +1,349 @@
+---
+/**
+ * Footer wordmark "design" in glyph-construction style (after paper.design/mono).
+ * Geist 500 outlines with real metrics, square/round anchors, Bézier handles, dashed
+ * metric lines and advance-width cells, and an orange halftone shadow.
+ * Motion: draws in once when it scrolls into view. Desktop with a fine pointer: drag any
+ * anchor; on release it springs back (stiff spring, slight overshoot, ~250ms).
+ * Reduced motion: no draw-in, anchors snap back without bounce. Mobile: static.
+ */
+import { WM_WIDTH, WM_HEIGHT, verts, glyphPath, handleGeometry, isCorner, cellXs, cellUnits, metrics } from '@/data/wordmark';
+
+const d = glyphPath();
+const { lines, ends } = handleGeometry();
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+// ruler ticks along the frame edge (inset 16px), every 8px, longer every 40px
+let ticks = '';
+for (let x = 24; x <= WM_WIDTH - 24; x += 8) {
+  const l = (x - 16) % 40 === 0 ? 8 : 4;
+  ticks += `M${x} 16v${l}M${x} ${WM_HEIGHT - 16}v${-l}`;
+}
+for (let y = 24; y <= WM_HEIGHT - 24; y += 8) {
+  const l = (y - 16) % 40 === 0 ? 8 : 4;
+  ticks += `M16 ${y}h${l}M${WM_WIDTH - 16} ${y}h${-l}`;
+}
+const cross = (x: number, y: number) => `M${x - 6} ${y}h12M${x} ${y - 6}v12`;
+const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT - 16), cross(WM_WIDTH - 16, WM_HEIGHT - 16)].join('');
+---
+
+<div class="wm" data-wm>
+  <svg
+    class="wm__svg"
+    viewBox={`0 0 ${WM_WIDTH} ${WM_HEIGHT}`}
+    role="img"
+    aria-label="design"
+    data-wm-svg
+  >
+    <defs>
+      <pattern id="wm-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+        <circle cx="3" cy="3" r="1.3" class="wm__dot"></circle>
+      </pattern>
+      <mask id="wm-cut" maskUnits="userSpaceOnUse" x="0" y="0" width={WM_WIDTH} height={WM_HEIGHT}>
+        <rect width={WM_WIDTH} height={WM_HEIGHT} fill="#fff"></rect>
+        <path d={d} fill="#000" fill-rule="evenodd" data-wm-glyph></path>
+      </mask>
+    </defs>
+
+    <g class="wm__frame">
+      <path class="wm__cross" d={crosshairs}></path>
+      <path class="wm__ticks" d={ticks}></path>
+    </g>
+
+    <g class="wm__guides">
+      <path class="wm__dashed" d={cellXs.map((x) => `M${x} 56V480`).join('')}></path>
+      {
+        cellUnits.map((u, i) => (
+          <text class="wm__label" x={(cellXs[i] + cellXs[i + 1]) / 2} y="74" text-anchor="middle">
+            {u}
+          </text>
+        ))
+      }
+      <path class="wm__dashed" d={metrics.map((m) => `M28 ${m.y}H1388`).join('')}></path>
+      {
+        metrics.map((m) => (
+          <>
+            <text class="wm__label" x="28" y={m.y - 8}>
+              {m.label}
+            </text>
+            <text class="wm__label" x="1388" y={m.y - 8} text-anchor="end">
+              {m.label}
+            </text>
+          </>
+        ))
+      }
+    </g>
+
+    <path
+      class="wm__halftone"
+      d={d}
+      transform="translate(14 14)"
+      fill="url(#wm-dots)"
+      fill-rule="evenodd"
+      mask="url(#wm-cut)"
+      data-wm-shadow></path>
+
+    <path class="wm__outline" d={d} fill-rule="evenodd" pathLength="1" data-wm-outline></path>
+
+    <g class="wm__construct">
+      <path class="wm__handles" d={lines} data-wm-handles></path>
+      <g data-wm-ends>
+        {ends.map(([x, y]) => <circle class="wm__end" cx={r1(x)} cy={r1(y)} r="2.5" />)}
+      </g>
+      <g data-wm-anchors>
+        {
+          verts.map(([x, y], i) =>
+            isCorner[i] ? (
+              <rect class="wm__anchor" x={r1(x - 2.5)} y={r1(y - 2.5)} width="5" height="5" data-i={i} />
+            ) : (
+              <circle class="wm__anchor" cx={r1(x)} cy={r1(y)} r="2.5" data-i={i} />
+            ),
+          )
+        }
+      </g>
+      <g class="wm__hits" data-wm-hits>
+        {verts.map(([x, y], i) => <circle cx={r1(x)} cy={r1(y)} r="10" data-i={i} />)}
+      </g>
+    </g>
+  </svg>
+</div>
+
+<script>
+  import { verts as source, glyphPath, handleGeometry, isCorner } from '@/data/wordmark';
+
+  const root = document.querySelector<HTMLElement>('[data-wm]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const canDrag = window.matchMedia('(min-width: 1024px) and (pointer: fine)');
+
+  if (root) {
+    // draw-in once
+    if ('IntersectionObserver' in window && !reduced.matches) {
+      root.classList.add('is-armed');
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          root.classList.add('is-drawn');
+          io.disconnect();
+        },
+        { threshold: 0.3 },
+      );
+      io.observe(root);
+    }
+
+    const svg = root.querySelector<SVGSVGElement>('[data-wm-svg]')!;
+    const outline = svg.querySelector<SVGPathElement>('[data-wm-outline]')!;
+    const shadow = svg.querySelector<SVGPathElement>('[data-wm-shadow]')!;
+    const glyphMask = svg.querySelector<SVGPathElement>('[data-wm-glyph]')!;
+    const handles = svg.querySelector<SVGPathElement>('[data-wm-handles]')!;
+    const endsG = svg.querySelector<SVGGElement>('[data-wm-ends]')!;
+    const anchors = [...svg.querySelectorAll<SVGElement>('[data-wm-anchors] [data-i]')];
+    const hits = [...svg.querySelectorAll<SVGCircleElement>('[data-wm-hits] [data-i]')];
+
+    const v = source.map((p) => [...p] as [number, number]);
+    const vel = source.map(() => [0, 0] as [number, number]);
+    let active = -1;
+    let raf = 0;
+
+    function render() {
+      const d = glyphPath(v);
+      outline.setAttribute('d', d);
+      shadow.setAttribute('d', d);
+      glyphMask.setAttribute('d', d);
+      const { lines, ends } = handleGeometry(v);
+      handles.setAttribute('d', lines);
+      [...endsG.children].forEach((c, k) => {
+        c.setAttribute('cx', String(ends[k][0]));
+        c.setAttribute('cy', String(ends[k][1]));
+      });
+      anchors.forEach((a, i) => {
+        const [x, y] = v[i];
+        if (isCorner[i]) {
+          a.setAttribute('x', String(x - 2.5));
+          a.setAttribute('y', String(y - 2.5));
+        } else {
+          a.setAttribute('cx', String(x));
+          a.setAttribute('cy', String(y));
+        }
+        hits[i].setAttribute('cx', String(x));
+        hits[i].setAttribute('cy', String(y));
+      });
+    }
+
+    // Spring back to the source position: k = 900, c = 30 (ζ ≈ 0.5, settles ≈ 250ms).
+    let last = 0;
+    function step(t: number) {
+      const dt = Math.min(0.032, last ? (t - last) / 1000 : 0.016);
+      last = t;
+      let moving = false;
+      v.forEach((p, i) => {
+        if (i === active) return;
+        const dx = p[0] - source[i][0];
+        const dy = p[1] - source[i][1];
+        if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05 && Math.abs(vel[i][0]) < 0.5 && Math.abs(vel[i][1]) < 0.5) {
+          p[0] = source[i][0];
+          p[1] = source[i][1];
+          vel[i] = [0, 0];
+          return;
+        }
+        moving = true;
+        vel[i][0] += (-900 * dx - 30 * vel[i][0]) * dt;
+        vel[i][1] += (-900 * dy - 30 * vel[i][1]) * dt;
+        p[0] += vel[i][0] * dt;
+        p[1] += vel[i][1] * dt;
+      });
+      render();
+      if (moving || active >= 0) raf = requestAnimationFrame(step);
+      else last = 0;
+    }
+    const kick = () => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      raf = requestAnimationFrame(step);
+    };
+
+    const toSvg = (e: PointerEvent) => {
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+      return [pt.x, pt.y] as [number, number];
+    };
+
+    hits.forEach((h) =>
+      h.addEventListener('pointerdown', (e) => {
+        if (!canDrag.matches) return;
+        e.preventDefault();
+        active = Number(h.dataset.i);
+        h.setPointerCapture(e.pointerId);
+        root.classList.add('is-dragging');
+        kick();
+      }),
+    );
+    svg.addEventListener('pointermove', (e) => {
+      if (active < 0) return;
+      v[active] = toSvg(e);
+      vel[active] = [0, 0];
+    });
+    const release = () => {
+      if (active < 0) return;
+      if (reduced.matches) v[active] = [...source[active]] as [number, number];
+      active = -1;
+      root.classList.remove('is-dragging');
+      kick();
+    };
+    svg.addEventListener('pointerup', release);
+    svg.addEventListener('pointercancel', release);
+  }
+</script>
+
+<style>
+  .wm {
+    padding: 0;
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .wm__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    user-select: none;
+  }
+
+  .wm__cross {
+    stroke: var(--color-text-default);
+    fill: none;
+  }
+
+  .wm__ticks,
+  .wm__handles {
+    stroke: var(--color-border-strong);
+    fill: none;
+  }
+
+  .wm__dashed {
+    stroke: var(--color-border-default);
+    stroke-dasharray: 4 4;
+    fill: none;
+  }
+
+  .wm__label {
+    font-family: var(--font-geist-mono);
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    fill: var(--color-text-muted);
+  }
+
+  .wm__dot {
+    fill: var(--color-halftone);
+  }
+
+  .wm__outline {
+    stroke: var(--color-text-default);
+    stroke-width: 1.25;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .wm__end {
+    fill: var(--color-bg-default);
+    stroke: var(--color-border-strong);
+  }
+
+  .wm__anchor {
+    fill: var(--color-text-default);
+  }
+
+  .wm__hits circle {
+    fill: transparent;
+    pointer-events: none;
+  }
+
+  @media (min-width: 1024px) and (pointer: fine) {
+    .wm__hits circle {
+      pointer-events: all;
+      cursor: grab;
+    }
+
+    .wm.is-dragging,
+    .wm.is-dragging .wm__hits circle {
+      cursor: grabbing;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .wm__label,
+    .wm__construct {
+      display: none;
+    }
+  }
+
+  /* draw-in */
+  .wm.is-armed .wm__outline {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .wm.is-armed .wm__guides,
+  .wm.is-armed .wm__halftone,
+  .wm.is-armed .wm__construct {
+    opacity: 0;
+  }
+
+  .wm.is-drawn .wm__outline {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1600ms var(--motion-ease-out);
+  }
+
+  .wm.is-drawn .wm__guides {
+    opacity: 1;
+    transition: opacity 600ms var(--motion-ease-out);
+  }
+
+  .wm.is-drawn .wm__halftone {
+    opacity: 1;
+    transition: opacity 600ms var(--motion-ease-out) 900ms;
+  }
+
+  .wm.is-drawn .wm__construct {
+    opacity: 1;
+    transition: opacity 400ms var(--motion-ease-out) 1300ms;
+  }
+</style>

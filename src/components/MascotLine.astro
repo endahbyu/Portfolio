@@ -1,0 +1,39 @@
+---
+/**
+ * The mascot as a line drawing (no orange block, no black frame) for the About panel,
+ * the Contact window and the footer cell. Temporary until the Rive mascot lands.
+ * Built from the nav logo SVG so there is one source of art.
+ */
+import raw from '@/assets/mascot/logo-mascot.svg?raw';
+
+interface Props {
+  width?: number;
+  class?: string;
+  label?: string;
+}
+const { width = 160, class: className, label } = Astro.props;
+
+const uid = `m${Math.random().toString(36).slice(2, 7)}`;
+const svg = raw
+  // drop the black frame and the solid LOGO block behind the drawing
+  .replace(/<rect width="120" height="48" fill="#000"\/>/, '')
+  .replace(/<rect id="LOGO"[^>]*\/>/, '')
+  .replace(/fill:#f25a1f/g, 'fill:none')
+  .replace(/fill:#fff/g, 'fill:var(--color-bg-default)')
+  .replace(/stroke:#000/g, 'stroke:currentColor')
+  // unique ids so several copies can share a page
+  .replace(/id="([^"]+)"/g, `id="${uid}-$1"`)
+  .replace(/url\(#([^)]+)\)/g, `url(#${uid}-$1)`)
+  .replace(/^<svg width="120" height="48"/, `<svg width="${width}" height="${Math.round((width * 48) / 120)}"`)
+  .replace(/^<svg /, label ? `<svg role="img" aria-label="${label}" ` : '<svg aria-hidden="true" ');
+---
+
+<span class:list={['mascot-line', className]} set:html={svg} />
+
+<style>
+  .mascot-line {
+    display: block;
+    line-height: 0;
+    color: var(--color-text-default);
+  }
+</style>

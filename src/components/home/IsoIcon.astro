@@ -1,0 +1,129 @@
+---
+/**
+ * Isometric line icons for the Approach section (Figma: Iso Icon/Listen, Shape, Craft, Ship).
+ * Generated from the same projection as the Figma drawings: 30° isometric, solid edges in
+ * border/strong, hidden edges dashed 4/4 in border/default, stroke 1, no fill.
+ * To swap an icon later: add a shape to SHAPES and pass its name.
+ */
+export type IsoShape = 'listen' | 'shape' | 'craft' | 'ship';
+
+interface Props {
+  shape: IsoShape;
+  size?: number;
+}
+const { shape, size = 240 } = Astro.props;
+
+type P3 = (x: number, y: number, z: number) => [number, number];
+type Parts = { solid: string[]; dash: string[] };
+const C30 = Math.cos(Math.PI / 6);
+const mk =
+  (cx: number, cy: number): P3 =>
+  (x, y, z) => [cx + (x - y) * C30, cy + (x + y) * 0.5 - z];
+const f = (n: number) => n.toFixed(1);
+const seg = (a: [number, number], b: [number, number]) => `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`;
+const poly = (pts: [number, number][]) => pts.map((p, i) => `${i ? 'L' : 'M'}${f(p[0])} ${f(p[1])}`).join('');
+
+function box(P: P3, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, allDashed = false): Parts {
+  const E: [number, number, number][][] = [
+    [[x0, y0, z0], [x1, y0, z0]], [[x0, y0, z0], [x0, y1, z0]], [[x0, y0, z0], [x0, y0, z1]],
+    [[x1, y0, z0], [x1, y1, z0]], [[x0, y1, z0], [x1, y1, z0]], [[x1, y0, z0], [x1, y0, z1]],
+    [[x0, y1, z0], [x0, y1, z1]], [[x1, y1, z0], [x1, y1, z1]], [[x0, y0, z1], [x1, y0, z1]],
+    [[x0, y0, z1], [x0, y1, z1]], [[x1, y0, z1], [x1, y1, z1]], [[x0, y1, z1], [x1, y1, z1]],
+  ];
+  const out: Parts = { solid: [], dash: [] };
+  E.forEach((e, i) => (allDashed || i < 3 ? out.dash : out.solid).push(seg(P(...e[0]), P(...e[1]))));
+  return out;
+}
+
+function hcircle(P: P3, r: number, z: number, split: boolean): Parts {
+  const fr: [number, number][] = [];
+  const bk: [number, number][] = [];
+  const N = 64;
+  for (let i = 0; i <= N; i++) {
+    const t = -Math.PI / 4 + (i / N) * 2 * Math.PI;
+    (i <= N / 2 ? fr : bk).push(P(r * Math.cos(t), r * Math.sin(t), z));
+  }
+  bk.unshift(fr[fr.length - 1]);
+  return split ? { solid: [poly(fr)], dash: [poly(bk)] } : { solid: [poly([...fr, ...bk])], dash: [] };
+}
+
+function screenCircle(cx: number, cy: number, R: number) {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 72; i++) {
+    const t = (i / 72) * 2 * Math.PI;
+    pts.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]);
+  }
+  return poly(pts);
+}
+
+const SHAPES: Record<IsoShape, () => Parts[]> = {
+  listen: () => {
+    const P = mk(120, 120);
+    const R = 92;
+    return [{ solid: [screenCircle(120, 120, R)], dash: [] }, hcircle(P, R / (Math.SQRT2 * C30), 0, true), box(P, -36, 36, -36, 36, -36, 36, true)];
+  },
+  shape: () => {
+    const P = mk(120, 140);
+    return [
+      box(P, -55, 55, -55, 55, -55, 55),
+      { solid: [], dash: [seg(P(0, 0, -55), P(0, 0, 95)), seg(P(-55, -55, 55), P(55, 55, 55)), seg(P(55, -55, 55), P(-55, 55, 55))] },
+    ];
+  },
+  craft: () => {
+    const P = mk(120, 130);
+    const r = 26, pt = 8, pb = -8, ct = 85, cb = -85;
+    const a: [number, number] = [r / Math.SQRT2, -r / Math.SQRT2];
+    const b: [number, number] = [-r / Math.SQRT2, r / Math.SQRT2];
+    return [
+      box(P, -80, 80, -80, 80, pb, pt),
+      {
+        solid: [seg(P(...a, ct), P(...a, pt)), seg(P(...b, ct), P(...b, pt)), seg(P(...a, pb), P(...a, cb)), seg(P(...b, pb), P(...b, cb))],
+        dash: [seg(P(...a, pt), P(...a, pb)), seg(P(...b, pt), P(...b, pb))],
+      },
+      hcircle(P, r, ct, false),
+      hcircle(P, r, cb, true),
+      hcircle(P, r, pt, true),
+    ];
+  },
+  ship: () => {
+    const P = mk(120, 120);
+    return [
+      ...[-50, 0, 50].map((z) => box(P, -72, 72, -72, 72, z - 6, z + 6)),
+      { solid: [], dash: [seg(P(0, 0, -80), P(0, 0, 80))] },
+    ];
+  },
+};
+
+const parts = SHAPES[shape]();
+const solid = parts.flatMap((p) => p.solid);
+const dash = parts.flatMap((p) => p.dash);
+---
+
+<svg class="iso" width={size} height={size} viewBox="0 0 240 240" fill="none" aria-hidden="true" data-iso>
+  <g class="iso__dash">{dash.map((d) => <path d={d} />)}</g>
+  <g class="iso__solid">{solid.map((d) => <path d={d} pathLength="1" />)}</g>
+</svg>
+
+<style>
+  .iso {
+    display: block;
+    width: var(--iso-size, 240px);
+    height: auto;
+    overflow: visible;
+  }
+
+  .iso path {
+    stroke-width: 1;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .iso__solid path {
+    stroke: var(--color-border-strong);
+  }
+
+  .iso__dash path {
+    stroke: var(--color-border-default);
+    stroke-dasharray: 4 4;
+  }
+</style>

@@ -1,23 +1,45 @@
 ---
-import { NAV, SITE } from '@/consts';
+/**
+ * Sticky site header (Figma: Home › Navbar).
+ * Cells: logo · Home · About · Work · UI Exploration · spacer · local time · Work with me.
+ * "About" opens the About slide panel (see AboutPanel.astro) and is marked current while it is open.
+ * The clock shows Endah's local time in Kuala Lumpur, updated every minute; hidden without JS.
+ */
+import { NAV, SITE, CONTACT } from '@/consts';
 import { stripBase, withBase } from '@/lib/url';
 import MascotLogo from './MascotLogo.astro';
 
-// NAV holds site paths ('/work/'); compare against the path without the base.
+interface Props {
+  aboutOpen?: boolean;
+}
+const { aboutOpen = false } = Astro.props;
+
 const path = stripBase(Astro.url.pathname);
-const isActive = (href: string) => path === href || path.startsWith(href);
+const isCurrent = (href: string) => {
+  if (href.includes('#')) return false;
+  if (href === '/about/') return aboutOpen;
+  if (href === '/') return path === '/' && !aboutOpen;
+  return path.startsWith(href);
+};
 ---
 
-<header class="container site-header">
-  <a href={withBase('/')} class="logo" aria-label={`${SITE.title}, home`}>
+<header class="site-header" data-site-header>
+  <a href={withBase('/')} class="site-header__logo" aria-label={`${SITE.title}, home`}>
     <MascotLogo />
   </a>
-  <nav aria-label="Main">
+  <nav aria-label="Main" class="site-header__nav">
     <ul>
       {
         NAV.map((item) => (
           <li>
-            <a href={withBase(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
+            <a
+              href={withBase(item.href)}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+              data-about-toggle={'panel' in item ? '' : undefined}
+              data-nav-home={item.href === '/' ? '' : undefined}
+              aria-controls={'panel' in item ? 'about-panel' : undefined}
+              aria-expanded={'panel' in item ? (aboutOpen ? 'true' : 'false') : undefined}
+            >
               {item.label}
             </a>
           </li>
@@ -25,34 +47,122 @@ const isActive = (href: string) => path === href || path.startsWith(href);
       }
     </ul>
   </nav>
+  <span class="site-header__spacer"></span>
+  <time class="site-header__time" data-clock data-tz={CONTACT.timeZone} hidden></time>
+  <a class="site-header__cta" href={withBase('/#contact')}>Work with me</a>
 </header>
+
+<script>
+  const fmt = (tz: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+  for (const el of document.querySelectorAll<HTMLTimeElement>('[data-clock]')) {
+    const f = fmt(el.dataset.tz!);
+    const tick = () => {
+      const now = new Date();
+      el.textContent = f.format(now);
+      el.dateTime = now.toISOString();
+      setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    };
+    tick();
+    el.hidden = false;
+    el.setAttribute('aria-label', `Local time in Kuala Lumpur: ${el.textContent}`);
+  }
+</script>
 
 <style>
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-block: var(--space-6);
+    align-items: stretch;
+    height: var(--size-header);
+    background: var(--color-bg-default);
+    border-bottom: 1px solid var(--color-border-default);
+    font-weight: 500;
+    letter-spacing: 0.01em;
   }
 
-  .logo {
+  .site-header__logo {
     display: block;
     flex-shrink: 0;
     line-height: 0;
+    border-right: 1px solid var(--color-border-default);
+  }
+
+  .site-header__nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   ul {
     display: flex;
-    gap: var(--space-6);
+    height: 100%;
     list-style: none;
     padding: 0;
   }
 
-  nav a {
+  .site-header__nav a {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-inline: 16px;
+    border-right: 1px solid var(--color-border-default);
     text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
   }
 
-  nav a[aria-current='page'] {
-    text-decoration: underline;
+  .site-header__nav a:hover,
+  .site-header__nav a[aria-current='page'] {
+    background: var(--color-bg-subtle);
+  }
+
+  .site-header__spacer {
+    flex: 1;
+  }
+
+  .site-header__time {
+    display: flex;
+    align-items: center;
+    padding-inline: 16px;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .site-header__cta {
+    display: flex;
+    align-items: center;
+    padding-inline: 16px;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .site-header a:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .site-header__cta:focus-visible {
+    outline-color: var(--color-text-inverse);
+  }
+
+  @media (max-width: 767px) {
+    .site-header__time,
+    .site-header__cta {
+      display: none;
+    }
   }
 </style>

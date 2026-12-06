@@ -83,15 +83,30 @@
   --color-border-default: var(--neutral-300);
   --color-border-strong: var(--neutral-400);
   --color-focus: var(--neutral-900);
+  --color-bg-inverse: var(--neutral-900);
+  --color-text-inverse: var(--neutral-0);
+  --color-accent-brand: var(--orange-300);
+  --color-block-1: var(--orange-100);
+  --color-block-2: var(--orange-200);
+  --color-block-3: var(--orange-300);
+  --color-grid-dot: var(--neutral-900);
+  --color-grid-paper: var(--neutral-200);
+  --color-halftone: var(--orange-300);
 
   /* semantic type */
   --font-geist: 'Geist Variable', system-ui, sans-serif;
   --font-geist-mono: 'Geist Mono Variable', ui-monospace, monospace;
-  --text-h2: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); /* 36 → 56 */
-  --text-h4: 1.25rem; /* 20 */
-  --text-body: 1rem; /* 16 */
-  --text-eyebrow: 0.875rem; /* 14 */
+  /* type scale = Figma text styles (Display, Heading/H2–H4, Body, Label) */
+  --text-display: clamp(2.5rem, 1.2rem + 5.4vw, 6rem); /* 40 → 96, lh 1.1 */
+  --text-h2: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); /* 36 → 56, lh 60/56 */
+  --text-h3: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); /* 24 → 32, lh 1.25 */
+  --text-h4: 1.5rem; /* 24, lh 32 */
+  --text-body-lg: 1.25rem; /* 20, lh 28 */
+  --text-body: 1rem; /* 16, lh 24 */
+  --text-body-sm: 0.8125rem; /* 13, lh 20 */
+  --text-eyebrow: 0.875rem; /* 14, lh 20, mono uppercase */
   --text-count: 0.75rem;
+  --size-header: 49px; /* 48 + 1px border */
 
   /* semantic space & size */
   --space-gap-2xs: 4px;

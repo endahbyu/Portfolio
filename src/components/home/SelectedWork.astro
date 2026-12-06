@@ -1,0 +1,406 @@
+---
+/**
+ * Home · (01) Selected work (Figma: Home › Selected work, component Work Card).
+ * A horizontal row of up to 6 featured projects, 4:5 cards with sharp corners and no
+ * visible text (style after try.link-kit.com). The whole card links to the case study;
+ * the title is visually hidden for assistive tech. Not pinned: native horizontal scroll
+ * with snap, drag with a mouse, Tab moves card to card. Last card: "All work →".
+ * Desktop: a label with the project title follows the cursor over a card.
+ * Placeholder: no cover yet → device mockup per type (phone = UI/UX, spread = editorial,
+ * browser = tagged "web").
+ */
+import { Image } from 'astro:assets';
+import { getFeaturedProjects } from '@/lib/projects';
+import { withBase } from '@/lib/url';
+import { DISCIPLINE_LABEL } from '@/consts';
+
+const projects = (await getFeaturedProjects()).slice(0, 6);
+const mockupFor = (p: (typeof projects)[number]) =>
+  p.data.tags.includes('web') ? 'browser' : p.data.discipline === 'editorial' ? 'spread' : 'phone';
+---
+
+<section id="selected-work" class="sw" aria-labelledby="sw-title" data-ruler-label="01 Work">
+  <header class="section-head sw__head">
+    <div class="section-head__title">
+      <p class="eyebrow">(01) Selected work</p>
+      <h2 id="sw-title" class="t-h2">Things I’ve shipped</h2>
+    </div>
+    <a class="btn" href={withBase('/work/')}>All work</a>
+  </header>
+
+  <ul class="sw__row" data-sw-row>
+    {
+      projects.map((p) => {
+        const kind = mockupFor(p);
+        return (
+          <li class="sw__item">
+            <a class="sw__card" href={withBase(`/work/${p.id}/`)} data-cursor-label={p.data.title}>
+              <span class="visually-hidden">
+                {p.data.title} — {DISCIPLINE_LABEL[p.data.discipline]}, {p.data.year}
+              </span>
+              <span class="sw__media" aria-hidden={p.data.cover ? undefined : 'true'}>
+                {p.data.cover ? (
+                  <Image
+                    src={p.data.cover}
+                    alt={p.data.coverAlt ?? ''}
+                    widths={[400, 800, 1100]}
+                    sizes="(min-width: 768px) 528px, 85vw"
+                    class="sw__img"
+                  />
+                ) : (
+                  <span class={`mock mock--${kind}`}>
+                    {kind === 'phone' && (
+                      <>
+                        <i class="m-notch" />
+                        <i class="m-title" />
+                        <i class="m-line" />
+                        <i class="m-line m-line--s" />
+                        <i class="m-img" />
+                        <i class="m-btn" />
+                      </>
+                    )}
+                    {kind === 'browser' && (
+                      <>
+                        <i class="m-bar">
+                          <b />
+                          <b />
+                          <b />
+                        </i>
+                        <i class="m-title" />
+                        <i class="m-line" />
+                        <i class="m-img" />
+                      </>
+                    )}
+                    {kind === 'spread' && (
+                      <>
+                        <i class="m-page">
+                          <i class="m-img" />
+                          <i class="m-line" />
+                          <i class="m-line m-line--s" />
+                        </i>
+                        <i class="m-page">
+                          <i class="m-title" />
+                          {Array.from({ length: 8 }, (_, i) => (
+                            <i class={i % 3 === 2 ? 'm-line m-line--s' : 'm-line'} />
+                          ))}
+                        </i>
+                      </>
+                    )}
+                  </span>
+                )}
+              </span>
+            </a>
+          </li>
+        );
+      })
+    }
+    <li class="sw__item">
+      <a class="sw__card sw__card--all" href={withBase('/work/')}>
+        <span class="t-h4">All work <span aria-hidden="true">→</span></span>
+      </a>
+    </li>
+  </ul>
+
+  <span class="sw__label t-mono" aria-hidden="true" data-cursor-follow></span>
+</section>
+
+<script>
+  const row = document.querySelector<HTMLElement>('[data-sw-row]');
+  const label = document.querySelector<HTMLElement>('[data-cursor-follow]');
+  const fine = window.matchMedia('(pointer: fine)');
+
+  if (row) {
+    // Mouse drag to scroll; a drag longer than 4px cancels the click.
+    let startX = 0;
+    let startScroll = 0;
+    let dragging = false;
+    let moved = false;
+    row.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startScroll = row.scrollLeft;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 4) {
+        moved = true;
+        row.classList.add('is-dragging');
+      }
+      if (moved) row.scrollLeft = startScroll - dx;
+    });
+    addEventListener('pointerup', () => {
+      dragging = false;
+      row.classList.remove('is-dragging');
+    });
+    row.addEventListener(
+      'click',
+      (e) => {
+        if (moved) {
+          e.preventDefault();
+          moved = false;
+        }
+      },
+      true,
+    );
+    row.addEventListener('dragstart', (e) => e.preventDefault());
+
+    // Keep the focused card fully in view.
+    row.addEventListener('focusin', (e) => {
+      (e.target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }
+
+  if (row && label) {
+    let raf = 0;
+    row.addEventListener('pointermove', (e) => {
+      if (!fine.matches || e.pointerType !== 'mouse') return;
+      const card = (e.target as HTMLElement).closest<HTMLElement>('[data-cursor-label]');
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (!card) return label.classList.remove('is-on');
+        label.textContent = `${card.dataset.cursorLabel} →`;
+        label.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 16}px)`;
+        label.classList.add('is-on');
+      });
+    });
+    row.addEventListener('pointerleave', () => label.classList.remove('is-on'));
+    addEventListener('scroll', () => label.classList.remove('is-on'), { passive: true });
+  }
+</script>
+
+<style>
+  .sw {
+    display: grid;
+    gap: var(--space-gap-lg);
+    padding-block: 160px 80px;
+  }
+
+  .sw__head {
+    padding-inline: var(--space-gap-lg);
+  }
+
+  .sw__row {
+    display: flex;
+    gap: var(--space-gap-md);
+    margin: 0;
+    padding: 0 var(--space-gap-lg);
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--space-gap-lg);
+    scrollbar-width: none;
+  }
+
+  .sw__row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sw__row.is-dragging {
+    scroll-snap-type: none;
+    cursor: grabbing;
+  }
+
+  .sw__row.is-dragging .sw__card {
+    pointer-events: none;
+  }
+
+  .sw__item {
+    flex: 0 0 auto;
+    width: min(528px, 85vw);
+    scroll-snap-align: start;
+  }
+
+  .sw__card {
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--color-bg-muted);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .sw__card:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .sw__media,
+  .sw__media :global(.sw__img) {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 600ms var(--motion-ease-out);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .sw__card:hover .sw__media {
+      transform: scale(1.03);
+    }
+  }
+
+  .sw__card--all {
+    display: grid;
+    place-items: center;
+    background: var(--color-bg-subtle);
+  }
+
+  .sw__card--all:hover {
+    background: var(--color-bg-muted);
+  }
+
+  /* ---------- placeholder mockups (tokens only) ---------- */
+  .mock {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--color-bg-default);
+    border: 1px solid var(--color-border-strong);
+  }
+
+  .mock i {
+    display: block;
+    background: var(--color-bg-muted);
+  }
+
+  .mock--phone {
+    width: 44%;
+    aspect-ratio: 232 / 472;
+    padding: 16px;
+    border-radius: 28px;
+  }
+
+  .mock--browser {
+    width: 83%;
+    aspect-ratio: 440 / 320;
+    gap: 0;
+  }
+
+  .mock--spread {
+    flex-direction: row;
+    gap: 1px;
+    width: 76%;
+    aspect-ratio: 401 / 280;
+    background: var(--color-border-strong);
+  }
+
+  .m-notch {
+    width: 30%;
+    height: 8px;
+    background: var(--color-border-default) !important;
+    margin-bottom: 20px;
+  }
+
+  .m-title {
+    width: 70%;
+    height: 16px;
+    background: var(--color-border-strong) !important;
+  }
+
+  .m-line {
+    width: 100%;
+    height: 6px;
+  }
+
+  .m-line--s {
+    width: 70%;
+  }
+
+  .m-img {
+    flex: 1;
+    width: 100%;
+  }
+
+  .m-btn {
+    height: 32px;
+    background: var(--color-border-default) !important;
+  }
+
+  .mock--browser > :not(.m-bar) {
+    margin: 10px 24px 0;
+  }
+
+  .mock--browser .m-title {
+    margin-top: 24px;
+    width: 50%;
+  }
+
+  .mock--browser .m-img {
+    margin-bottom: 24px;
+  }
+
+  .m-bar {
+    display: flex !important;
+    gap: 6px;
+    padding: 10px;
+    background: var(--color-bg-default) !important;
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .m-bar b {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-border-strong);
+  }
+
+  .m-page {
+    display: flex !important;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background: var(--color-bg-default) !important;
+  }
+
+  .m-page .m-line {
+    height: 5px;
+  }
+
+  .m-page .m-img {
+    flex: 0 0 55%;
+  }
+
+  /* ---------- cursor label ---------- */
+  .sw__label {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    padding: 6px 10px;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .sw__label.is-on {
+    opacity: 1;
+  }
+
+  @media (max-width: 767px) {
+    .sw {
+      padding-block: 96px 56px;
+    }
+
+    .sw__head,
+    .sw__row {
+      padding-inline: var(--space-inset-cell-mobile);
+    }
+
+    .sw__row {
+      gap: var(--space-gap-sm);
+      scroll-padding-inline: var(--space-inset-cell-mobile);
+    }
+
+    .sw__label {
+      display: none;
+    }
+  }
+</style>

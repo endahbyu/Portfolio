@@ -1,0 +1,236 @@
+---
+/**
+ * About slide panel (Figma: "About panel — open"). Slides in from the left under the
+ * sticky header; the header stays visible with About marked current. URL becomes /about/.
+ * Close: Esc, click outside, About again, or Home. Focus returns to the About link.
+ * No scrim: the panel is separated by a border/strong line only. Mobile: full width.
+ */
+import { CONTACT } from '@/consts';
+import MascotLine from './MascotLine.astro';
+
+interface Props {
+  open?: boolean;
+}
+const { open = false } = Astro.props;
+
+const services = [
+  { title: 'UI/UX Design', items: ['Research & flows', 'Interface design', 'Design systems', 'Prototyping'] },
+  { title: 'Web Design', items: ['Landing pages', 'Marketing sites', 'Motion & interaction', 'Astro builds'] },
+  { title: 'Editorial Design', items: ['Publications', 'Magazines', 'Books', 'Layout & typography'] },
+];
+---
+
+<aside
+  id="about-panel"
+  class="about"
+  aria-labelledby="about-title"
+  data-about-panel
+  data-open={open ? '' : undefined}
+  inert={!open}
+>
+  <div class="about__inner">
+    <MascotLine width={240} class="about__mascot" />
+    <div class="about__intro">
+      <h2 id="about-title" class="t-h3" tabindex="-1">Hi, I’m Endah.</h2>
+      <p class="t-body-lg">
+        Product and editorial designer. Placeholder bio — two or three sentences about how you work and what you care
+        about.
+      </p>
+      <p class="t-body-lg t-muted">
+        I work with studios and teams who want interfaces with a point of view, from first sketch to the shipped build.
+      </p>
+    </div>
+
+    {
+      services.map((s) => (
+        <section class="about__service" aria-label={s.title}>
+          <h3 class="eyebrow">{s.title}</h3>
+          <ul>
+            {s.items.map((i) => (
+              <li class="t-body-lg">{i}</li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <section class="about__contact" aria-label="Contact">
+      <h3 class="eyebrow">Contact</h3>
+      <a class="t-body-lg" href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a>
+      <a class="t-body-lg" href="https://www.linkedin.com/" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</aside>
+
+<script>
+  import { stripBase, withBase } from '@/lib/url';
+
+  const panel = document.querySelector<HTMLElement>('[data-about-panel]');
+  const toggles = [...document.querySelectorAll<HTMLAnchorElement>('[data-about-toggle]')];
+  const homeLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-home]')];
+
+  if (panel) {
+    const title = panel.querySelector<HTMLElement>('#about-title')!;
+    const aboutUrl = withBase('/about/');
+    const homeUrl = withBase('/');
+    const onAboutRoute = () => stripBase(location.pathname) === '/about/';
+    let pushed = false;
+    let returnFocus: HTMLElement | null = null;
+
+    const setNav = (open: boolean) => {
+      toggles.forEach((t) => {
+        t.setAttribute('aria-expanded', String(open));
+        open ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current');
+      });
+      homeLinks.forEach((h) => (open ? h.removeAttribute('aria-current') : h.setAttribute('aria-current', 'page')));
+    };
+
+    const isOpen = () => panel.hasAttribute('data-open');
+
+    function open(fromHistory = false) {
+      if (isOpen()) return;
+      returnFocus = document.activeElement as HTMLElement | null;
+      panel!.inert = false;
+      panel!.setAttribute('data-open', '');
+      panel!.scrollTop = 0;
+      setNav(true);
+      if (!fromHistory && !onAboutRoute()) {
+        history.pushState({ about: true }, '', aboutUrl);
+        pushed = true;
+      }
+      title.focus({ preventScroll: true });
+    }
+
+    function close(fromHistory = false) {
+      if (!isOpen()) return;
+      panel!.removeAttribute('data-open');
+      panel!.inert = true;
+      setNav(false);
+      if (!fromHistory && onAboutRoute()) {
+        if (pushed) history.back();
+        else history.pushState({}, '', homeUrl);
+      }
+      pushed = false;
+      (returnFocus && document.contains(returnFocus) ? returnFocus : toggles[0])?.focus({ preventScroll: true });
+    }
+
+    toggles.forEach((t) =>
+      t.addEventListener('click', (e) => {
+        e.preventDefault();
+        isOpen() ? close() : open();
+      }),
+    );
+
+    homeLinks.forEach((h) =>
+      h.addEventListener('click', (e) => {
+        if (!isOpen()) return;
+        e.preventDefault();
+        close();
+      }),
+    );
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) close();
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!isOpen()) return;
+      const t = e.target as Node;
+      if (panel.contains(t) || toggles.some((x) => x.contains(t))) return;
+      if ((t as Element).closest?.('[data-site-header]')) return;
+      close();
+    });
+
+    window.addEventListener('popstate', () => (onAboutRoute() ? open(true) : close(true)));
+
+    if (isOpen()) setNav(true);
+  }
+</script>
+
+<style>
+  .about {
+    position: fixed;
+    top: var(--size-header);
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(480px, 100vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-bg-default);
+    border-right: 1px solid var(--color-border-strong);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 360ms var(--motion-ease-out),
+      visibility 0s linear 360ms;
+  }
+
+  .about[data-open] {
+    transform: none;
+    visibility: visible;
+    transition: transform 360ms var(--motion-ease-out);
+  }
+
+  .about__inner {
+    display: grid;
+    gap: var(--space-gap-lg);
+    padding: var(--space-gap-lg);
+  }
+
+  .about__intro {
+    display: grid;
+    gap: var(--space-gap-md);
+  }
+
+  .about__intro h2:focus {
+    outline: none;
+  }
+
+  .about__service {
+    display: grid;
+    gap: var(--space-gap-sm);
+  }
+
+  .about__service ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .about__service li {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .about__contact {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .about__contact a {
+    text-decoration: none;
+  }
+
+  .about__contact a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 767px) {
+    .about {
+      width: 100vw;
+      border-right: 0;
+    }
+
+    .about__inner {
+      padding: var(--space-gap-md) var(--space-inset-cell-mobile);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about,
+    .about[data-open] {
+      transition: none;
+    }
+  }
+</style>

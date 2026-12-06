@@ -1,6 +1,6 @@
 ---
 /**
- * Home · (03) UI Exploration
+ * Home · (02) UI Exploration
  *
  * Desktop (≥1024px, motion allowed): the section pins to the viewport and the
  * vertical scroll moves the row of cells sideways (pattern from tiwd.courses:
@@ -13,21 +13,23 @@ import '@fontsource-variable/geist-mono';
 import { explorations, CATEGORY_LABEL, type ExplorationCategory } from '@/data/explorations';
 
 const categories = Object.keys(CATEGORY_LABEL) as ExplorationCategory[];
-const tabs = [
-  { id: 'all', label: 'All', count: explorations.length },
-  ...categories.map((c) => ({
-    id: c,
-    label: CATEGORY_LABEL[c],
-    count: explorations.filter((e) => e.category === c).length,
-  })),
-];
+// No "All" tab (matches Figma): the first category is selected on load.
+const tabs = categories.map((c) => ({
+  id: c,
+  label: CATEGORY_LABEL[c],
+  count: explorations.filter((e) => e.category === c).length,
+}));
+const first = tabs[0].id;
+const pad = (n: number) => String(n).padStart(2, '0');
+const indexInCategory = (i: number) =>
+  explorations.slice(0, i + 1).filter((e) => e.category === explorations[i].category).length;
 ---
 
-<section class="xp" aria-labelledby="xp-title" data-xp>
+<section id="ui-exploration" class="xp" aria-labelledby="xp-title" data-xp data-ruler-label="02 UI Exploration">
   <div class="xp__pin">
     <header class="xp__head">
       <div class="xp__meta">
-        <p class="xp__eyebrow">(03) UI Exploration</p>
+        <p class="xp__eyebrow">(02) UI Exploration</p>
         <div class="xp__tabs" role="tablist" aria-label="Filter components">
           {
             tabs.map((t, i) => (
@@ -53,9 +55,9 @@ const tabs = [
       <ol class="xp__track" id="xp-track" data-xp-track>
         {
           explorations.map((e, i) => (
-            <li class="xp__cell" data-category={e.category}>
+            <li class="xp__cell" data-category={e.category} hidden={e.category !== first}>
               <span class="xp__num" aria-hidden="true">
-                {i + 1}
+                {pad(indexInCategory(i))}
               </span>
               <div class="xp__preview">
                 <span>{CATEGORY_LABEL[e.category]} preview</span>
@@ -144,7 +146,7 @@ const tabs = [
 
   .xp__count {
     font-size: var(--text-count);
-    font-weight: 300;
+    font-weight: 400;
     margin-left: 2px;
     vertical-align: super;
     line-height: 0;
@@ -154,8 +156,8 @@ const tabs = [
     font-family: var(--font-geist);
     font-weight: 500;
     font-size: var(--text-h2);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
+    line-height: 1.07;
+    letter-spacing: -0.01em;
   }
 
   /* the row of cells */
@@ -199,10 +201,10 @@ const tabs = [
   }
 
   .xp__num {
-    font-size: 2rem;
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.02em;
+    font-family: var(--font-geist-mono);
+    font-size: var(--text-eyebrow);
+    line-height: 20px;
+    color: var(--color-text-muted);
   }
 
   .xp__preview {
@@ -220,7 +222,8 @@ const tabs = [
     font-family: var(--font-geist);
     font-size: var(--text-h4);
     font-weight: 500;
-    line-height: 1.2;
+    line-height: 1.333;
+    letter-spacing: -0.01em;
   }
 
   .xp__summary {
@@ -402,9 +405,9 @@ const tabs = [
       setTimeout(() => {
         let n = 0;
         cells.forEach((c) => {
-          const show = id === 'all' || c.dataset.category === id;
+          const show = c.dataset.category === id;
           c.hidden = !show;
-          if (show) c.querySelector('.xp__num')!.textContent = String(++n);
+          if (show) c.querySelector('.xp__num')!.textContent = String(++n).padStart(2, '0');
         });
         layout();
         track.classList.remove('is-swapping');

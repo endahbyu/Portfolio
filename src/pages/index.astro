@@ -1,46 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProjectGrid from '@/components/ProjectGrid.astro';
-import ExplorationCarousel from '@/components/ExplorationCarousel.astro';
-import { getFeaturedProjects } from '@/lib/projects';
-import { withBase } from '@/lib/url';
-
-const featured = await getFeaturedProjects();
+import Home from '@/components/home/Home.astro';
 ---
 
-<BaseLayout>
-  <section class="container hero">
-    <p class="eyebrow">Editorial &amp; UI/UX Design</p>
-    <h1>Placeholder headline — tulis positioning statement kamu di sini.</h1>
-  </section>
-
-  <section class="container" aria-labelledby="selected-work">
-    <h2 id="selected-work" class="eyebrow section-title">Selected work</h2>
-    <ProjectGrid projects={featured} />
-    <p class="more"><a href={withBase('/work/')}>All work →</a></p>
-  </section>
-
-  <ExplorationCarousel />
+<BaseLayout withAbout>
+  <Home />
 </BaseLayout>
-
-<style>
-  .hero {
-    padding-block: var(--space-16) var(--space-24);
-  }
-
-  .hero h1 {
-    font-size: var(--step-5);
-    max-width: 18ch;
-    margin-top: var(--space-4);
-  }
-
-  .section-title {
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    margin-bottom: var(--space-8);
-  }
-
-  .more {
-    margin-top: var(--space-12);
-  }
-</style>

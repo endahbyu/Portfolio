@@ -1,0 +1,80 @@
+---
+/**
+ * Left px-ruler on the hero and the footer (Figma: Home › Ruler · left, node 75:249).
+ * Each element with [data-side-ruler="<offset>"] gets a 24px ruler on its left edge:
+ * a tick every 8px (40px medium, 120px long) with labels 120, 240, … reading upwards.
+ * The offset is where 0 sits, measured from the element's top (hero: 24px, under the
+ * top ruler). Static and decorative: no scroll or pointer behaviour, hidden from
+ * assistive tech. Desktop with a fine pointer only (≥1024px).
+ */
+---
+
+<script>
+  const mq = window.matchMedia('(min-width: 1024px) and (pointer: fine)');
+  const hosts = [...document.querySelectorAll<HTMLElement>('[data-side-ruler]')];
+
+  function draw(host: HTMLElement) {
+    host.querySelector(':scope > .side-ruler')?.remove();
+    if (!mq.matches) return;
+    const offset = Number(host.dataset.sideRuler) || 0;
+    const H = host.offsetHeight;
+    let d = '';
+    let labels = '';
+    for (let t = 0; offset + t <= H - 4; t += 8) {
+      const len = t % 120 === 0 ? 12 : t % 40 === 0 ? 8 : 4;
+      d += `M${24 - len} ${offset + t + 0.5}H24`;
+      if (t > 0 && t % 120 === 0) labels += `<span style="top:${offset + t + 4}px">${t}</span>`;
+    }
+    const el = document.createElement('div');
+    el.className = 'side-ruler';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `<svg width="24" height="${H}" viewBox="0 0 24 ${H}"><path d="${d}"/></svg>${labels}`;
+    host.append(el);
+  }
+
+  const drawAll = () => {
+    document.documentElement.classList.toggle('has-ruler', mq.matches);
+    hosts.forEach(draw);
+  };
+  const ro = new ResizeObserver(() => hosts.forEach(draw));
+  hosts.forEach((h) => ro.observe(h));
+  mq.addEventListener('change', drawAll);
+  drawAll();
+</script>
+
+<style is:global>
+  .side-ruler {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: 24px;
+    border-right: 1px solid var(--color-border-default);
+    pointer-events: none;
+  }
+
+  .side-ruler svg {
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-width: none;
+  }
+
+  .side-ruler path {
+    stroke: var(--color-border-strong);
+    fill: none;
+  }
+
+  /* labels read upwards (Figma: text rotated 90°) */
+  .side-ruler span {
+    position: absolute;
+    left: 2px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: var(--font-geist-mono);
+    font-size: 10px;
+    line-height: 12px;
+    letter-spacing: 0.02em;
+    color: var(--color-text-muted);
+  }
+</style>

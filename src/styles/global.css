@@ -78,9 +78,10 @@ html {
   scroll-padding-top: var(--size-header);
 }
 
-/* Home: the 24px left ruler overlays the sections (as in Figma); only the footer
-   cells are inset to clear it. ScrollRuler.astro sets .has-ruler on desktop. */
+/* Home: a 24px px-ruler sits on the left edge of the hero and the footer
+   (SideRuler.astro sets .has-ruler on desktop); the footer cells are inset to clear it. */
 html.has-ruler .ft {
+  position: relative;
   padding-left: 24px;
 }
 

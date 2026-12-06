@@ -18,7 +18,7 @@ const pages = [
 ];
 ---
 
-<footer class="ft" data-ruler-label="Footer">
+<footer class="ft" data-side-ruler="0">
   <div class="ft__cells">
     <div class="ft__cell ft__statement">
       <p class="t-h3">Interfaces with personality.</p>
@@ -48,10 +48,7 @@ const pages = [
     </div>
     <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">Based in</h2>
-      <p class="ft__stack">
-        <span class="t-body-lg">{CONTACT.cityShort}</span>
-        <span class="t-body-lg t-muted">{CONTACT.city}</span>
-      </p>
+      <p class="t-body-lg">{CONTACT.city}</p>
     </div>
     <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">New project</h2>
@@ -107,12 +104,6 @@ const pages = [
   /* Figma Row 2: label at the top, value pinned to the bottom of the cell */
   .ft__cell--end {
     justify-content: space-between;
-  }
-
-  .ft__stack {
-    display: grid;
-    gap: 12px;
-    margin: 0;
   }
 
   .ft__cell ul {

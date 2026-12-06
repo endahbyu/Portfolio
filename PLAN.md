@@ -274,3 +274,5 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | Hero maks 700px, konten di baris tengah (140fr / auto / 106fr); footer Based in "KL, Malaysia" + nama kota muted | Ikuti Figma |
 | 2026-12-06 | UI Exploration: 18 item placeholder (Carousel 7 · Button 5 · WebGL 6, urutan tab ikut Figma, Carousel default); sel 446×700 dengan preview fleksibel, pin di bawah navbar | Carousel dengan 3 item terlihat kosong; ikut Figma 10:105 |
 | 2026-12-06 | Fix halftone wordmark: mask dipindah ke grup pembungkus | Mask ikut ter-offset sehingga shadow hampir hilang |
+| 2026-12-06 | Ruler kiri hanya di hero & footer (statis, gaya px ruler hero); label section, cursor, dan drag-scroll dihapus — scrollbar custom di-skip dulu | Fitur scrollbar belum berfungsi seperti yang diinginkan |
+| 2026-12-06 | Footer Based in: satu baris "Kuala Lumpur, Malaysia" | Ikuti desain terbaru |

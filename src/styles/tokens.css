@@ -89,6 +89,7 @@
   --color-bg-inverse: var(--neutral-900);
   --color-text-inverse: var(--neutral-0);
   --color-accent-brand: var(--orange-300);
+  --color-text-accent: var(--orange-500); /* accent text on bg/default, ≥4.5:1 */
   --color-block-1: var(--orange-100);
   --color-block-2: var(--orange-200);
   --color-block-3: var(--orange-300);

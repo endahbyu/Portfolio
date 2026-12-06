@@ -188,7 +188,7 @@ Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />
 | Komponen | Referensi | Spesifikasi |
 |---|---|---|
 | **Navbar (sticky)** | mistral.ai | Tinggi 49px, menempel di atas saat scroll. Sel: logo · Home · About · Work · UI Exploration · spacer · jam digital live di zona waktu pengunjung (`03:33:45 AM`, detik berjalan) · CTA hitam *Work with me*. Di bawah 768px jam dan CTA disembunyikan. |
-| **About panel** | labs.griflan.com/about | Panel geser dari kiri di bawah navbar, lebar maks 480px, tanpa scrim. URL jadi `/about/`. Ditutup dengan Esc, klik di luar, klik About lagi, atau klik Home. |
+| **About panel** | labs.griflan.com/about | Panel geser dari kiri di bawah navbar, lebar maks 480px, tanpa scrim. URL jadi `/about/`. Ditutup dengan Esc, klik di luar, klik About lagi, atau klik Home. Daftar services bergaya daftar isi: label mono oranye (`--color-text-accent`), garis di atas, baris rapat bernomor 01–04. |
 | **Ruler** | imdaryl.com, scrollbar-but-cooler | Ruler atas di hero (label tiap 120px dari hairline kiri, garis kursor). Ruler kiri (desktop + mouse): hanya di hero dan footer, ruler px statis (tick tiap 8px, label 120, 240, …), tanpa label section. Fitur scrollbar (cursor, drag, tanda section) di-skip dulu. |
 | **Sel / kartu** | mistral.ai | Sel ber-border hairline, sudut tajam, padding 40px (16–24px di mobile), saling menempel. |
 | **Block stack** | mistral.ai | Tumpukan block oranye selebar modul, dipakai di hero dan sebagai "sofa" mascot. |

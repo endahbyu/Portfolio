@@ -44,18 +44,23 @@ const services = [
     {
       services.map((s) => (
         <section class="about__service" aria-label={s.title}>
-          <h3 class="eyebrow">{s.title}</h3>
-          <ul>
-            {s.items.map((i) => (
-              <li class="t-body-lg">{i}</li>
+          <h3 class="eyebrow about__label">{s.title}</h3>
+          <ol>
+            {s.items.map((i, n) => (
+              <li>
+                <span class="about__index" aria-hidden="true">
+                  {String(n + 1).padStart(2, '0')}
+                </span>
+                {i}
+              </li>
             ))}
-          </ul>
+          </ol>
         </section>
       ))
     }
 
     <section class="about__contact" aria-label="Contact">
-      <h3 class="eyebrow">Contact</h3>
+      <h3 class="eyebrow about__label">Contact</h3>
       <a class="t-body-lg" href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a>
       <a class="t-body-lg" href="https://www.linkedin.com/" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
     </section>
@@ -187,19 +192,38 @@ const services = [
     outline: none;
   }
 
-  .about__service {
-    display: grid;
-    gap: var(--space-gap-sm);
+  /* Services read like an editorial table of contents (ref. labs.griflan.com/about):
+     accent label → hairline → tight numbered rows; space sits between groups, not rows. */
+  .about__label {
+    color: var(--color-text-accent);
   }
 
-  .about__service ul {
+  .about__service {
+    display: grid;
+    gap: 12px;
+  }
+
+  .about__service ol {
     list-style: none;
     padding: 0;
+    border-top: 1px solid var(--color-border-default);
   }
 
   .about__service li {
-    padding-block: 12px;
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    align-items: baseline;
+    padding-block: 7px;
     border-bottom: 1px solid var(--color-border-default);
+    font-size: var(--text-body);
+    line-height: 24px;
+  }
+
+  .about__index {
+    font-family: var(--font-geist-mono);
+    font-size: var(--text-count);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .about__contact {

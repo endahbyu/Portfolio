@@ -32,10 +32,11 @@ export const SOCIAL = [
   { label: 'Read.cv', href: 'https://read.cv/' },
 ];
 
-export const DISCIPLINES = ['editorial', 'ui-ux'] as const;
+export const DISCIPLINES = ['ui-ux', 'web', 'editorial'] as const;
 export type Discipline = (typeof DISCIPLINES)[number];
 
 export const DISCIPLINE_LABEL: Record<Discipline, string> = {
-  editorial: 'Editorial',
-  'ui-ux': 'UI/UX',
+  'ui-ux': 'UI/UX Design',
+  web: 'Web Design',
+  editorial: 'Editorial Design',
 };

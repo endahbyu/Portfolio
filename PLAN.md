@@ -139,12 +139,12 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 
 ## Fase 5 — Work ⏳
 
-- [ ] Globe WebGL (Three.js): dinding tile dibungkus ke bola, orthographic, tak berujung
+- [x] Globe WebGL (Three.js): dinding tile dibungkus ke bola, orthographic, tak berujung
 - [ ] Cluster case study (besar) + UI Exploration (kecil), duplikat dijauhkan
-- [ ] Navigasi: drag + inertia, scroll, keyboard, drift saat diam (mati saat reduced-motion)
-- [ ] Menu kategori yang "menerbangkan" globe ke project
+- [x] Navigasi: drag + inertia, scroll, keyboard, drift saat diam (mati saat reduced-motion)
+- [x] Menu kategori yang "menerbangkan" globe ke project (tombol Index)
 - [ ] Klik case study → shared element ke halaman case study; klik UI Exploration → pop up
-- [ ] Fallback grid list (mobile lemah, reduced-motion, tanpa WebGL)
+- [x] Fallback grid list (mobile lemah, reduced-motion, tanpa WebGL)
 - [ ] Template case study 8 bagian + sticky side nav
 
 ---
@@ -290,3 +290,4 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | Figma About panel (76:312) disamakan: label services + Contact pakai variabel baru `color/text/accent` (→ orange/500), garis di atas daftar, baris 16/24 padding 7, gap label→daftar 12 | Code dan Figma singkron |
 | 2026-12-06 | About panel › Contact disamakan dengan services: label oranye, garis di atas, link dalam baris rapat 16px bergaris bawah; Figma 76:382 ikut (list 146:342) | Permintaan Endah: hierarchy Contact sama dengan services |
 | 2026-12-06 | About panel › Contact: baris "CV (PDF) ↗" ditambahkan (buka di tab baru), path di `CONTACT.cv`; `public/cv.pdf` masih placeholder 1 halaman, ganti dengan CV asli | Samakan dengan Figma |
+| 2026-12-07 | **Work globe dibangun** (`src/lib/globe.ts`, Three.js vanilla tanpa React): 1 project = cluster 6 tile (2×3), tiap project muncul 2× setengah periode berjauhan, grid lintang/bujur hairline + garis oranye sesekali, koordinat KL di pojok, baris tagline, ticker, tombol Index (daftar isi per disiplin) dan List view. Klik cluster → fokus ala Griflan (pill: ← All · project ▾ · Work with me, pill tag di bawah), scroll/panah pindah project, Esc keluar. **Tanpa link case study** dulu (nanti dedicated page per case). Disiplin baru `web`; field `gallery`; 10 project placeholder. Mobile & reduced-motion default List view | Hasil grill 2026-12-07 + rekaman labs.griflan.com dari Endah |

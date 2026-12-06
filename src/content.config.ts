@@ -17,6 +17,8 @@ const projects = defineCollection({
       tags: z.array(z.string()).default([]),
       cover: image().optional(),
       coverAlt: z.string().optional(),
+      // Extra images for the Work globe cluster (cover + up to 5 of these = 6 tiles).
+      gallery: z.array(image()).max(5).default([]),
       featured: z.boolean().default(false),
       draft: z.boolean().default(false),
       // angka kecil tampil duluan; kalau sama, diurutkan by year (terbaru dulu)

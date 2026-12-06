@@ -329,7 +329,8 @@ Dihapus dari rencana awal: section Services (pindah ke About panel), About snipp
   - Tidak ada zoom.
   - Saat diam, globe melayang pelan ke arah terakhir (mati saat reduced-motion).
 - **Kategori** (UI/UX · Web · Editorial) ada di menu. Memilih project dari menu "menerbangkan" globe ke project itu.
-- **Klik case study:** tile terbang ke halaman case study (shared element). **Klik UI Exploration:** membuka pop up yang sama dengan halaman UI Exploration.
+- **Klik cluster:** kamera terbang masuk sampai cluster memenuhi layar (mode fokus ala Griflan). Pill atas: ← All · nama project ▾ · Work with me; pill tag di bawah. Scroll/panah pindah ke project berikutnya, Esc atau klik area kosong untuk keluar. Belum ada link ke case study (dedicated page per case menyusul). UI Exploration belum masuk globe.
+- **Overlay:** baris tagline (UI/UX + Web + Editorial · Work · Interfaces with a point of view), koordinat Kuala Lumpur di pojok atas, ticker di bawah tengah, tombol Index (kiri bawah) dan List view (kanan bawah).
 - **Tampilan:** tema terang, garis lintang/bujur memakai warna hairline.
 - **Fallback:** grid list biasa (dengan filter kategori) untuk mobile lemah, `prefers-reduced-motion`, dan browser tanpa WebGL.
 

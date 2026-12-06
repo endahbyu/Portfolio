@@ -162,7 +162,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 | Font | Peran |
 |---|---|
 | **Geist Sans** | Heading (weight 500) dan body |
-| **Geist Mono** | Eyebrow / label: 13px, uppercase, sedikit tracking |
+| **Geist Mono** | Eyebrow / label: 14px, uppercase, sedikit tracking |
 | **Geist Pixel** | Hanya di preloader dan 404 |
 
 **Skala** (ritme ukuran meminjam Mistral):
@@ -176,7 +176,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 | `h4` | 24/32 | — | Heading lain |
 | `body-l` | 20/28 | -0.02em | Intro |
 | `body` | 16/24 | -0.01em | Teks umum |
-| `eyebrow` | 13/20 Geist Mono, uppercase | +0.02em | Label section, metadata |
+| `eyebrow` | 14/20 Geist Mono, uppercase | +0.02em | Label section, metadata |
 
 Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />`): self-hosted, preload otomatis, fallback metrics otomatis.
 

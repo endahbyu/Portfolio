@@ -48,7 +48,10 @@ const pages = [
     </div>
     <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">Based in</h2>
-      <p class="t-body-lg">{CONTACT.city}</p>
+      <p class="ft__stack">
+        <span class="t-body-lg">{CONTACT.city}</span>
+        <time class="t-body-lg t-muted" data-local-time data-tz={CONTACT.timeZone}>GMT+8</time>
+      </p>
     </div>
     <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">New project</h2>
@@ -67,6 +70,24 @@ const pages = [
     <a href="#top" class="ft__top">Back to top <span aria-hidden="true">↑</span></a>
   </div>
 </footer>
+
+<script>
+  // Live local date, time and offset for the Based in cell, e.g. "Sun 6 Dec · 14:32 GMT+8".
+  for (const el of document.querySelectorAll<HTMLTimeElement>('[data-local-time]')) {
+    const tz = el.dataset.tz!;
+    const date = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' });
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const zone = new Intl.DateTimeFormat('en-GB', { timeZone: tz, timeZoneName: 'shortOffset' });
+    const tick = () => {
+      const now = new Date();
+      const offset = zone.formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? '';
+      el.textContent = `${date.format(now).replace(',', '')} · ${time.format(now)} ${offset}`;
+      el.dateTime = now.toISOString();
+      setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    };
+    tick();
+  }
+</script>
 
 <style>
   .ft {
@@ -104,6 +125,12 @@ const pages = [
   /* Figma Row 2: label at the top, value pinned to the bottom of the cell */
   .ft__cell--end {
     justify-content: space-between;
+  }
+
+  .ft__stack {
+    display: grid;
+    gap: 12px;
+    margin: 0;
   }
 
   .ft__cell ul {

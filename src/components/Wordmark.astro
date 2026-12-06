@@ -1,74 +1,46 @@
 ---
 /**
- * Footer wordmark "design" in glyph-construction style (after paper.design/mono).
- * Geist 500 outlines with real metrics, square/round anchors, Bézier handles, dashed
- * metric lines and advance-width cells, and an orange halftone shadow.
+ * Footer wordmark "design", rebuilt after paper.design/mono's glyph-construction hero.
+ * Values read from the live page and mapped from Paper's blue to our orange:
+ * - guides: 1px dashed 3 2 (--color-guide), labels 10px mono (--color-guide-label),
+ *   metric labels just under each line at both ends, advance widths at the top of each cell
+ * - outline 0.5px (--color-text-default), glyph filled with the canvas colour
+ * - handles thin (--color-border-strong); handle ends 4.5px rings, 0.5px border
+ * - corner anchors 5px squares (text colour), smooth anchors 5px squares turned 45° (brand)
+ * - halftone: a canvas behind the glyph; dot size follows a blurred, offset copy of the
+ *   glyph, so it is dense at the edge and fades out (Paper draws it the same way)
  * Motion: draws in once when it scrolls into view. Desktop with a fine pointer: drag any
- * anchor; on release it springs back (stiff spring, slight overshoot, ~250ms).
- * Reduced motion: no draw-in, anchors snap back without bounce. Mobile: static.
+ * anchor; on release it springs back (k = 900, c = 30, ~250ms). Reduced motion: no
+ * draw-in, anchors snap back. Mobile: static, solid glyphs (as Paper).
  */
 import { WM_WIDTH, WM_HEIGHT, verts, glyphPath, handleGeometry, isCorner, cellXs, cellUnits, metrics } from '@/data/wordmark';
 
 const d = glyphPath();
 const { lines, ends } = handleGeometry();
 const r1 = (n: number) => Math.round(n * 10) / 10;
-// smooth anchors are diamonds (Figma: Anchors · smooth), corner anchors squares
-const diamond = (x: number, y: number) => `M${r1(x)} ${r1(y - 3.5)}l3.5 3.5l-3.5 3.5l-3.5 -3.5z`;
-
-// ruler ticks along the frame edge (inset 16px), every 8px, longer every 40px
-let ticks = '';
-for (let x = 24; x <= WM_WIDTH - 24; x += 8) {
-  const l = (x - 16) % 40 === 0 ? 8 : 4;
-  ticks += `M${x} 16v${l}M${x} ${WM_HEIGHT - 16}v${-l}`;
-}
-for (let y = 24; y <= WM_HEIGHT - 24; y += 8) {
-  const l = (y - 16) % 40 === 0 ? 8 : 4;
-  ticks += `M16 ${y}h${l}M${WM_WIDTH - 16} ${y}h${-l}`;
-}
-const cross = (x: number, y: number) => `M${x - 6} ${y}h12M${x} ${y - 6}v12`;
-const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT - 16), cross(WM_WIDTH - 16, WM_HEIGHT - 16)].join('');
+const H = 3.54; // half-diagonal of a 5px square turned 45°
+const diamond = (x: number, y: number) => `M${r1(x)} ${r1(y - H)}l${H} ${H}l${-H} ${H}l${-H} ${-H}z`;
 ---
 
 <div class="wm" data-wm>
-  <svg
-    class="wm__svg"
-    viewBox={`0 0 ${WM_WIDTH} ${WM_HEIGHT}`}
-    role="img"
-    aria-label="design"
-    data-wm-svg
-  >
-    <defs>
-      <pattern id="wm-dots" width="4" height="4" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1.2" class="wm__dot"></circle>
-      </pattern>
-      <mask id="wm-cut" maskUnits="userSpaceOnUse" x="0" y="0" width={WM_WIDTH} height={WM_HEIGHT}>
-        <rect width={WM_WIDTH} height={WM_HEIGHT} fill="#fff"></rect>
-        <path d={d} fill="#000" fill-rule="evenodd" data-wm-glyph></path>
-      </mask>
-    </defs>
-
-    <g class="wm__frame">
-      <path class="wm__cross" d={crosshairs}></path>
-      <path class="wm__ticks" d={ticks}></path>
-    </g>
-
+  <canvas class="wm__halftone" data-wm-canvas aria-hidden="true"></canvas>
+  <svg class="wm__svg" viewBox={`0 0 ${WM_WIDTH} ${WM_HEIGHT}`} role="img" aria-label="design" data-wm-svg>
     <g class="wm__guides">
-      <path class="wm__dashed" d={cellXs.map((x) => `M${x} 56V480`).join('')}></path>
+      <path class="wm__dashed" d={cellXs.map((x) => `M${x} 0V${WM_HEIGHT}`).join('') + metrics.map((m) => `M0 ${m.y}H${WM_WIDTH}`).join('')}></path>
       {
         cellUnits.map((u, i) => (
-          <text class="wm__label" x={(cellXs[i] + cellXs[i + 1]) / 2} y="74" text-anchor="middle">
+          <text class="wm__label" x={cellXs[i] + 3} y="14">
             {u}
           </text>
         ))
       }
-      <path class="wm__dashed" d={metrics.map((m) => `M28 ${m.y}H1388`).join('')}></path>
       {
         metrics.map((m) => (
           <>
-            <text class="wm__label" x="28" y={m.y - 8}>
+            <text class="wm__label" x="3" y={m.y + 12}>
               {m.label}
             </text>
-            <text class="wm__label" x="1388" y={m.y - 8} text-anchor="end">
+            <text class="wm__label" x={WM_WIDTH - 3} y={m.y + 12} text-anchor="end">
               {m.label}
             </text>
           </>
@@ -76,17 +48,12 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
       }
     </g>
 
-    <!-- mask on the group, so it stays on the glyph while only the shadow is offset -->
-    <g class="wm__halftone" mask="url(#wm-cut)">
-      <path d={d} transform="translate(14 14)" fill="url(#wm-dots)" fill-rule="evenodd" data-wm-shadow></path>
-    </g>
-
     <path class="wm__outline" d={d} fill-rule="evenodd" pathLength="1" data-wm-outline></path>
 
     <g class="wm__construct">
       <path class="wm__handles" d={lines} data-wm-handles></path>
       <g data-wm-ends>
-        {ends.map(([x, y]) => <circle class="wm__end" cx={r1(x)} cy={r1(y)} r="2.5" />)}
+        {ends.map(([x, y]) => <circle class="wm__end" cx={r1(x)} cy={r1(y)} r="2.25" />)}
       </g>
       <g data-wm-anchors>
         {
@@ -107,7 +74,7 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
 </div>
 
 <script>
-  import { verts as source, glyphPath, handleGeometry, isCorner } from '@/data/wordmark';
+  import { verts as source, glyphPath, handleGeometry, isCorner, WM_WIDTH, WM_HEIGHT } from '@/data/wordmark';
 
   const root = document.querySelector<HTMLElement>('[data-wm]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -130,8 +97,7 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
 
     const svg = root.querySelector<SVGSVGElement>('[data-wm-svg]')!;
     const outline = svg.querySelector<SVGPathElement>('[data-wm-outline]')!;
-    const shadow = svg.querySelector<SVGPathElement>('[data-wm-shadow]')!;
-    const glyphMask = svg.querySelector<SVGPathElement>('[data-wm-glyph]')!;
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-wm-canvas]')!;
     const handles = svg.querySelector<SVGPathElement>('[data-wm-handles]')!;
     const endsG = svg.querySelector<SVGGElement>('[data-wm-ends]')!;
     const anchors = [...svg.querySelectorAll<SVGElement>('[data-wm-anchors] [data-i]')];
@@ -142,11 +108,65 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
     let active = -1;
     let raf = 0;
 
+    /*
+     * Halftone shadow. One pixel of a small offscreen canvas = one dot: draw the glyph
+     * there, offset down-right, blur it, then size each dot by the pixel's coverage.
+     * The glyph itself is filled with the canvas colour in the SVG, so dots only show
+     * outside it.
+     */
+    const STEP = 4; // css px between dots
+    const MAX_R = 1.35; // css px
+    const OFFSET = [9, 10]; // css px, down-right
+    const BLUR = 4; // css px
+    const dotColor = () => getComputedStyle(root).getPropertyValue('--color-halftone').trim();
+    const off = document.createElement('canvas');
+    const offCtx = off.getContext('2d', { willReadFrequently: true })!;
+    let lastD = glyphPath();
+    function halftone(d = lastD) {
+      lastD = d;
+      const W = canvas.clientWidth;
+      if (!W) return;
+      const s = W / WM_WIDTH;
+      const Hc = WM_HEIGHT * s;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      if (canvas.width !== Math.round(W * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(Hc * dpr);
+      }
+      const cols = Math.ceil(W / STEP) + 1;
+      const rows = Math.ceil(Hc / STEP) + 1;
+      off.width = cols;
+      off.height = rows;
+      offCtx.clearRect(0, 0, cols, rows);
+      offCtx.filter = `blur(${BLUR / STEP}px)`;
+      offCtx.setTransform(s / STEP, 0, 0, s / STEP, OFFSET[0] / STEP, OFFSET[1] / STEP);
+      offCtx.fill(new Path2D(d), 'evenodd');
+      const px = offCtx.getImageData(0, 0, cols, rows).data;
+
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, Hc);
+      ctx.fillStyle = dotColor();
+      ctx.beginPath();
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const a = px[(j * cols + i) * 4 + 3] / 255;
+          if (a < 0.08) continue;
+          const r = MAX_R * Math.sqrt(a);
+          const x = i * STEP;
+          const y = j * STEP;
+          ctx.moveTo(x + r, y);
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+        }
+      }
+      ctx.fill();
+    }
+    new ResizeObserver(() => halftone()).observe(canvas);
+
     function render() {
       const d = glyphPath(v);
       outline.setAttribute('d', d);
-      shadow.setAttribute('d', d);
-      glyphMask.setAttribute('d', d);
+      halftone(d);
       const { lines, ends } = handleGeometry(v);
       handles.setAttribute('d', lines);
       [...endsG.children].forEach((c, k) => {
@@ -159,7 +179,7 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
           a.setAttribute('x', String(x - 2.5));
           a.setAttribute('y', String(y - 2.5));
         } else {
-          a.setAttribute('d', `M${x} ${y - 3.5}l3.5 3.5l-3.5 3.5l-3.5 -3.5z`);
+          a.setAttribute('d', `M${x} ${y - 3.54}l3.54 3.54l-3.54 3.54l-3.54 -3.54z`);
         }
         hits[i].setAttribute('cx', String(x));
         hits[i].setAttribute('cy', String(y));
@@ -232,11 +252,21 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
 
 <style>
   .wm {
-    padding: 0;
+    position: relative;
     border-top: 1px solid var(--color-border-default);
+    background: var(--color-bg-default);
+  }
+
+  .wm__halftone {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
 
   .wm__svg {
+    position: relative;
     display: block;
     width: 100%;
     height: auto;
@@ -244,44 +274,40 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
     user-select: none;
   }
 
-  .wm__cross {
-    stroke: var(--color-text-default);
-    fill: none;
-  }
-
-  .wm__ticks,
-  .wm__handles {
-    stroke: var(--color-border-strong);
-    fill: none;
-  }
-
   .wm__dashed {
-    stroke: var(--color-border-default);
-    stroke-dasharray: 4 4;
+    stroke: var(--color-guide);
+    stroke-width: 1;
+    stroke-dasharray: 3 2;
+    vector-effect: non-scaling-stroke;
     fill: none;
   }
 
   .wm__label {
     font-family: var(--font-geist-mono);
-    font-size: 14px;
-    letter-spacing: 0.02em;
-    fill: var(--color-text-muted);
+    font-size: 10px;
+    fill: var(--color-guide-label);
   }
 
-  .wm__dot {
-    fill: var(--color-halftone);
-  }
-
+  /* glyph filled with the canvas colour: hides guides and dots inside it */
   .wm__outline {
+    fill: var(--color-bg-default);
     stroke: var(--color-text-default);
-    stroke-width: 1.25;
-    fill: none;
+    stroke-width: 0.5;
     vector-effect: non-scaling-stroke;
+  }
+
+  .wm__handles {
+    stroke: var(--color-border-strong);
+    stroke-width: 0.5;
+    vector-effect: non-scaling-stroke;
+    fill: none;
   }
 
   .wm__end {
     fill: var(--color-bg-default);
-    stroke: var(--color-border-strong);
+    stroke: var(--color-text-default);
+    stroke-width: 0.5;
+    vector-effect: non-scaling-stroke;
   }
 
   .wm__anchor {
@@ -303,23 +329,36 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
       cursor: grab;
     }
 
+    /* ring turns brand-coloured on hover, like Paper */
+    .wm__end:hover {
+      stroke: var(--color-accent-brand);
+    }
+
     .wm.is-dragging,
     .wm.is-dragging .wm__hits circle {
       cursor: grabbing;
     }
   }
 
+  /* mobile: solid glyphs, no construction (as Paper) */
   @media (max-width: 767px) {
+    .wm__outline {
+      fill: var(--color-text-default);
+      stroke: none;
+    }
+
     .wm__label,
-    .wm__construct {
+    .wm__construct,
+    .wm__halftone {
       display: none;
     }
   }
 
-  /* draw-in */
+  /* draw-in: outline fills after it is traced */
   .wm.is-armed .wm__outline {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
+    fill-opacity: 0;
   }
 
   .wm.is-armed .wm__guides,
@@ -330,7 +369,10 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
 
   .wm.is-drawn .wm__outline {
     stroke-dashoffset: 0;
-    transition: stroke-dashoffset 1600ms var(--motion-ease-out);
+    fill-opacity: 1;
+    transition:
+      stroke-dashoffset 1600ms var(--motion-ease-out),
+      fill-opacity 1ms linear 600ms;
   }
 
   .wm.is-drawn .wm__guides {

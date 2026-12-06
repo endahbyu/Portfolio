@@ -68,6 +68,9 @@
   --neutral-400: #a8a8a2;
   --neutral-600: #71717a;
   --neutral-900: #18181b;
+  /* soft orange (Paper-style canvas: grid, guides, labels, halftone) */
+  --orange-25: #f6dccd;
+  --orange-75: #ee9f7b;
   --orange-100: #ffb534;
   --orange-200: #ff8a2a;
   --orange-300: #f25a1f;
@@ -91,7 +94,11 @@
   --color-block-3: var(--orange-300);
   --color-grid-dot: var(--neutral-900);
   --color-grid-paper: var(--neutral-200);
-  --color-halftone: var(--orange-300);
+  --color-halftone: var(--orange-75);
+  /* Paper-style canvas (paper.design/mono, blue → our orange, softened) */
+  --color-canvas-grid: var(--orange-25);
+  --color-guide: var(--orange-25);
+  --color-guide-label: var(--orange-75);
 
   /* semantic type */
   --font-geist: 'Geist Variable', system-ui, sans-serif;

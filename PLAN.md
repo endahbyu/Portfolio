@@ -276,3 +276,5 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | Fix halftone wordmark: mask dipindah ke grup pembungkus | Mask ikut ter-offset sehingga shadow hampir hilang |
 | 2026-12-06 | Ruler kiri hanya di hero & footer (statis, gaya px ruler hero); label section, cursor, dan drag-scroll dihapus — scrollbar custom di-skip dulu | Fitur scrollbar belum berfungsi seperti yang diinginkan |
 | 2026-12-06 | Footer Based in: satu baris "Kuala Lumpur, Malaysia" | Ikuti desain terbaru |
+| 2026-12-06 | Kanvas ala paper.design/mono: grid 1px 12×24 di body pakai oranye soft (`--orange-25`); label & halftone `--orange-75` | Permintaan Endah: canvas seperti Paper, warna utama oranye dibuat lebih soft |
+| 2026-12-06 | Wordmark dibangun ulang mengikuti nilai live Paper: garis dashed 3 2, label 10px mono, outline 0.5px, ujung handle 4.5px, anchor 5px (diamond oranye), halftone canvas berbasis blur; frame crosshair/tick dihapus | Agar benar-benar mirip Paper |

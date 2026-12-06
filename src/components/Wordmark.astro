@@ -76,14 +76,10 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
       }
     </g>
 
-    <path
-      class="wm__halftone"
-      d={d}
-      transform="translate(14 14)"
-      fill="url(#wm-dots)"
-      fill-rule="evenodd"
-      mask="url(#wm-cut)"
-      data-wm-shadow></path>
+    <!-- mask on the group, so it stays on the glyph while only the shadow is offset -->
+    <g class="wm__halftone" mask="url(#wm-cut)">
+      <path d={d} transform="translate(14 14)" fill="url(#wm-dots)" fill-rule="evenodd" data-wm-shadow></path>
+    </g>
 
     <path class="wm__outline" d={d} fill-rule="evenodd" pathLength="1" data-wm-outline></path>
 

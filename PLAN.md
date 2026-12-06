@@ -272,3 +272,5 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | UI Exploration: bg default, header eyebrow + H2 kiri, tombol "See all" (→ /work/ sementara) kanan, tab di bawah; sel mulai dari x=0 | Ikuti Figma 62:85 |
 | 2026-12-06 | Tombol "View as list" di Contact disembunyikan secara visual, muncul saat difokus keyboard | Tidak ada di Figma, tapi tetap dibutuhkan untuk aksesibilitas |
 | 2026-12-06 | Hero maks 700px, konten di baris tengah (140fr / auto / 106fr); footer Based in "KL, Malaysia" + nama kota muted | Ikuti Figma |
+| 2026-12-06 | UI Exploration: 18 item placeholder (Carousel 7 · Button 5 · WebGL 6, urutan tab ikut Figma, Carousel default); sel 446×700 dengan preview fleksibel, pin di bawah navbar | Carousel dengan 3 item terlihat kosong; ikut Figma 10:105 |
+| 2026-12-06 | Fix halftone wordmark: mask dipindah ke grup pembungkus | Mask ikut ter-offset sehingga shadow hampir hilang |

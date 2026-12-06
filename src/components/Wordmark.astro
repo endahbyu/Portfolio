@@ -7,8 +7,9 @@
  * - outline 0.5px (--color-text-default), glyph filled with the canvas colour
  * - handles thin (--color-border-strong); handle ends 4.5px rings, 0.5px border
  * - corner anchors 5px squares (text colour), smooth anchors 5px squares turned 45° (brand)
- * - halftone: a canvas behind the glyph; dot size follows a blurred, offset copy of the
- *   glyph, so it is dense at the edge and fades out (Paper draws it the same way)
+ * - glyphs: Geist Medium's own outlines, anchors only at extrema and corners (Paper)
+ * - halftone: a canvas behind the glyph; small square dots on a staggered lattice, sized
+ *   by a blurred, offset copy of the glyph: solid next to it, thinning at the band's edge
  * Motion: draws in once when it scrolls into view. Desktop with a fine pointer: drag any
  * anchor; on release it springs back (k = 900, c = 30, ~250ms). Reduced motion: no
  * draw-in, anchors snap back. Mobile: static, solid glyphs (as Paper).
@@ -109,15 +110,16 @@ const diamond = (x: number, y: number) => `M${r1(x)} ${r1(y - H)}l${H} ${H}l${-H
     let raf = 0;
 
     /*
-     * Halftone shadow. One pixel of a small offscreen canvas = one dot: draw the glyph
-     * there, offset down-right, blur it, then size each dot by the pixel's coverage.
-     * The glyph itself is filled with the canvas colour in the SVG, so dots only show
-     * outside it.
+     * Halftone shadow, as Paper draws it: small square dots on a staggered lattice (every
+     * other row shifted half a step). A blurred copy of the glyph, offset down-right, sets
+     * each dot's size, so the band is solid next to the glyph and thins out at its edge.
+     * The glyph is filled with the canvas colour in the SVG, so dots only show outside it.
+     * Dots snap to device pixels to stay crisp.
      */
-    const STEP = 4; // css px between dots
-    const MAX_R = 1.35; // css px
-    const OFFSET = [9, 10]; // css px, down-right
-    const BLUR = 4; // css px
+    const STEP = 3.5; // css px between dots (half a step between staggered rows)
+    const MAX = 1.6; // css px, largest square
+    const OFFSET = [12, 14]; // css px, down-right
+    const BLUR = 3; // css px
     const dotColor = () => getComputedStyle(root).getPropertyValue('--color-halftone').trim();
     const off = document.createElement('canvas');
     const offCtx = off.getContext('2d', { willReadFrequently: true })!;
@@ -133,33 +135,32 @@ const diamond = (x: number, y: number) => `M${r1(x)} ${r1(y - H)}l${H} ${H}l${-H
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(Hc * dpr);
       }
-      const cols = Math.ceil(W / STEP) + 1;
-      const rows = Math.ceil(Hc / STEP) + 1;
+      // sample grid at half a step, so both the even and the shifted rows land on a pixel
+      const h = STEP / 2;
+      const cols = Math.ceil(W / h) + 2;
+      const rows = Math.ceil(Hc / h) + 2;
       off.width = cols;
       off.height = rows;
       offCtx.clearRect(0, 0, cols, rows);
-      offCtx.filter = `blur(${BLUR / STEP}px)`;
-      offCtx.setTransform(s / STEP, 0, 0, s / STEP, OFFSET[0] / STEP, OFFSET[1] / STEP);
+      offCtx.filter = `blur(${BLUR / h}px)`;
+      offCtx.setTransform(s / h, 0, 0, s / h, OFFSET[0] / h, OFFSET[1] / h);
       offCtx.fill(new Path2D(d), 'evenodd');
       const px = offCtx.getImageData(0, 0, cols, rows).data;
 
       const ctx = canvas.getContext('2d')!;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, Hc);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = dotColor();
-      ctx.beginPath();
-      for (let j = 0; j < rows; j++) {
-        for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j += 2) {
+        for (let i = (j / 2) % 2; i < cols; i += 2) {
           const a = px[(j * cols + i) * 4 + 3] / 255;
-          if (a < 0.08) continue;
-          const r = MAX_R * Math.sqrt(a);
-          const x = i * STEP;
-          const y = j * STEP;
-          ctx.moveTo(x + r, y);
-          ctx.arc(x, y, r, 0, Math.PI * 2);
+          if (a < 0.12) continue;
+          const side = Math.max(1, Math.round(MAX * Math.sqrt(a) * dpr));
+          const x = Math.round(i * h * dpr - side / 2);
+          const y = Math.round(j * h * dpr - side / 2);
+          ctx.fillRect(x, y, side, side);
         }
       }
-      ctx.fill();
     }
     new ResizeObserver(() => halftone()).observe(canvas);
 

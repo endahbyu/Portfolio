@@ -279,7 +279,7 @@ Mascot **hidup di atas dan di sekitar block oranye**: duduk di atasnya, mendoron
 |---|---|
 | About panel | `translateX` 360ms ease-out |
 | Ikon Approach | garis tergambar (stroke-dashoffset) saat masuk layar, jeda 150ms per sel; garis putus-putus fade-in setelahnya |
-| Wordmark footer | gaya paper.design/mono (nilai diambil dari live page): garis dashed 3 2 + label 10px mono oranye soft, outline 0.5px, anchor sudut kotak 5px, anchor halus diamond oranye, ujung handle ring 4.5px, halftone canvas (titik mengecil menjauhi glyph). Outline tergambar 1.6s, guides → halftone → anchor muncul berurutan. Anchor yang di-drag kembali dengan spring k=900, c=30 (±250ms, sedikit overshoot) |
+| Wordmark footer | gaya paper.design/mono (nilai diambil dari live page): garis dashed 3 2 + label 10px mono oranye soft, outline 0.5px, anchor sudut kotak 5px, anchor halus diamond oranye, ujung handle ring 4.5px, outline dari font Geist Medium dengan anchor hanya di titik ekstrem & sudut, halftone canvas titik kotak di grid selang-seling (padat di dekat glyph, menipis di tepi). Outline tergambar 1.6s, guides → halftone → anchor muncul berurutan. Anchor yang di-drag kembali dengan spring k=900, c=30 (±250ms, sedikit overshoot) |
 | Work card | media zoom 1.03 saat hover; drag-to-scroll dengan mouse |
 | Contact window | drag mengikuti pointer, dibatasi kanvas |
 

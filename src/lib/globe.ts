@@ -58,13 +58,13 @@ const PATTERNS = [
 const CLUSTER_W = ROW_W + GAP * 2;
 const CLUSTER_H = TILE_H * 2 + GAP;
 /** Cylinder radius: smaller = stronger roll-off towards the horizon (Griflan-like). */
-const RADIUS = 2000;
+const RADIUS = 2625;
 /** Wheel / keyboard speed: world units per CSS pixel. */
 const WORLD_PER_PX = 1.6;
-const FOV = 40;
+const FOV = 48;
 /** Browse pose, relative to the surface point under the view (top of the curve):
     camera height, z offset, pitch in degrees. Tuned so the horizon sits near the top. */
-const BROWSE = { h: 800, z: 0, pitch: 60 };
+const BROWSE = { h: 1050, z: 0, pitch: 63 };
 const GRID_X = CELL_W / 5;
 const GRID_Y = CELL_H / 4;
 
@@ -651,7 +651,7 @@ export function createGlobe(o: Options) {
   ro.observe(canvas);
   resize();
   // Start with the first cluster just below the middle of the view, like Griflan.
-  const start = planeAt(width / 2, height * 0.6);
+  const start = planeAt(width / 2, height * 0.68);
   if (start) off.set(slots[0].cx - start.x, slots[0].cy - start.y);
 
   // ---- loop ----

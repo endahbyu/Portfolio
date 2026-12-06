@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProjectGrid from '@/components/ProjectGrid.astro';
+import ExplorationCarousel from '@/components/ExplorationCarousel.astro';
 import { getFeaturedProjects } from '@/lib/projects';
 import { withBase } from '@/lib/url';
 
@@ -18,6 +19,8 @@ const featured = await getFeaturedProjects();
     <ProjectGrid projects={featured} />
     <p class="more"><a href={withBase('/work/')}>All work →</a></p>
   </section>
+
+  <ExplorationCarousel />
 </BaseLayout>
 
 <style>

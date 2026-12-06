@@ -1,0 +1,456 @@
+---
+/**
+ * Home · (03) UI Exploration
+ *
+ * Desktop (≥1024px, motion allowed): the section pins to the viewport and the
+ * vertical scroll moves the row of cells sideways (pattern from tiwd.courses:
+ * ~0.72px sideways per 1px scrolled, eased like Lenis).
+ * Mobile or reduced motion: a plain horizontal scroller with snap points.
+ * Category tabs filter the cells; colour comes from tokens only (no opacity).
+ */
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import { explorations, CATEGORY_LABEL, type ExplorationCategory } from '@/data/explorations';
+
+const categories = Object.keys(CATEGORY_LABEL) as ExplorationCategory[];
+const tabs = [
+  { id: 'all', label: 'All', count: explorations.length },
+  ...categories.map((c) => ({
+    id: c,
+    label: CATEGORY_LABEL[c],
+    count: explorations.filter((e) => e.category === c).length,
+  })),
+];
+---
+
+<section class="xp" aria-labelledby="xp-title" data-xp>
+  <div class="xp__pin">
+    <header class="xp__head">
+      <div class="xp__meta">
+        <p class="xp__eyebrow">(03) UI Exploration</p>
+        <div class="xp__tabs" role="tablist" aria-label="Filter components">
+          {
+            tabs.map((t, i) => (
+              <button
+                class="xp__tab"
+                role="tab"
+                type="button"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                aria-controls="xp-track"
+                data-filter={t.id}
+              >
+                {t.label}
+                <sup class="xp__count">{t.count}</sup>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <h2 id="xp-title" class="xp__title">Try my components</h2>
+    </header>
+
+    <div class="xp__viewport" data-xp-viewport>
+      <ol class="xp__track" id="xp-track" data-xp-track>
+        {
+          explorations.map((e, i) => (
+            <li class="xp__cell" data-category={e.category}>
+              <span class="xp__num" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div class="xp__preview">
+                <span>{CATEGORY_LABEL[e.category]} preview</span>
+              </div>
+              <div class="xp__text">
+                <h3 class="xp__name">{e.title}</h3>
+                <p class="xp__summary">{e.summary}</p>
+              </div>
+              <button class="xp__try" type="button" data-try={e.slug} data-title={e.title}>
+                <span aria-hidden="true">+</span> Try it
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+  <dialog class="xp__dialog" data-xp-dialog aria-labelledby="xp-dialog-title">
+    <div class="xp__dialog-bar">
+      <h3 id="xp-dialog-title" class="xp__name" data-xp-dialog-title></h3>
+      <button class="xp__try" type="button" data-xp-close>Close</button>
+    </div>
+    <div class="xp__preview xp__preview--large">
+      <span>Live component goes here</span>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  .xp {
+    position: relative;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-default);
+    font-family: var(--font-geist);
+    border-block: 1px solid var(--color-border-default);
+  }
+
+  .xp__pin {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* header: tabs bottom-left, heading right */
+  .xp__head {
+    display: grid;
+    gap: var(--space-gap-md);
+    padding: var(--space-gap-lg) var(--space-inset-cell-mobile) var(--space-gap-md);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .xp__eyebrow {
+    font-family: var(--font-geist-mono);
+    font-size: var(--text-eyebrow);
+    line-height: 20px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-gap-sm);
+  }
+
+  .xp__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-gap-sm);
+  }
+
+  .xp__tab {
+    font: inherit;
+    font-size: var(--text-body);
+    line-height: 20px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    background: none;
+    border: 0;
+    padding: 12px 0; /* 44px tap target */
+    cursor: pointer;
+    color: var(--color-text-muted);
+    transition: color var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .xp__tab:hover,
+  .xp__tab[aria-selected='true'] {
+    color: var(--color-text-default);
+  }
+
+  .xp__count {
+    font-size: var(--text-count);
+    font-weight: 300;
+    margin-left: 2px;
+    vertical-align: super;
+    line-height: 0;
+  }
+
+  .xp__title {
+    font-family: var(--font-geist);
+    font-weight: 500;
+    font-size: var(--text-h2);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  /* the row of cells */
+  .xp__viewport {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .xp__viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .xp__track {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    width: max-content;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .xp__track.is-swapping {
+    opacity: 0;
+  }
+
+  .xp__cell {
+    scroll-snap-align: start;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: var(--space-gap-md);
+    width: min(85vw, 446px);
+    min-height: 560px;
+    padding: var(--space-inset-cell-mobile);
+    border-right: 1px solid var(--color-border-default);
+    background: var(--color-bg-default);
+  }
+
+  .xp__cell[hidden] {
+    display: none;
+  }
+
+  .xp__num {
+    font-size: 2rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .xp__preview {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    background: var(--color-bg-muted);
+    font-family: var(--font-geist-mono);
+    font-size: var(--text-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .xp__name {
+    font-family: var(--font-geist);
+    font-size: var(--text-h4);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .xp__summary {
+    margin-top: var(--space-gap-xs);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+    max-width: 34ch;
+  }
+
+  .xp__try {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-gap-xs);
+    min-height: 44px;
+    padding: 0 var(--space-gap-sm);
+    font: inherit;
+    font-size: var(--text-body);
+    font-weight: 500;
+    color: var(--color-text-default);
+    background: var(--color-bg-default);
+    border: 1px solid var(--color-border-default);
+    cursor: pointer;
+    transition: border-color var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .xp__try:hover {
+    border-color: var(--color-text-default);
+  }
+
+  .xp__try span {
+    color: var(--color-text-muted);
+  }
+
+  .xp :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* pop-up */
+  .xp__dialog {
+    width: min(960px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--color-border-default);
+    background: var(--color-bg-default);
+    color: var(--color-text-default);
+    font-family: var(--font-geist);
+  }
+
+  .xp__dialog::backdrop {
+    background: rgb(24 24 27 / 0.4);
+  }
+
+  .xp__dialog-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-gap-sm) var(--space-gap-md);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .xp__preview--large {
+    min-height: 60vh;
+  }
+
+  @media (min-width: 1024px) {
+    .xp__head {
+      grid-template-columns: 1fr 1fr;
+      align-items: end;
+      padding: var(--space-gap-lg) var(--space-inset-cell) var(--space-gap-md) var(--size-module);
+    }
+
+    .xp__title {
+      text-align: left;
+    }
+
+    .xp__cell {
+      width: 446px;
+      padding: var(--space-inset-cell);
+    }
+
+    .xp__track {
+      padding-left: var(--size-module);
+    }
+
+    .xp__cell:first-child {
+      border-left: 1px solid var(--color-border-default);
+    }
+
+    /* pinned mode, switched on by the script */
+    .xp.is-pinned .xp__pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+    }
+
+    .xp.is-pinned .xp__viewport {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .xp.is-pinned .xp__track {
+      will-change: transform;
+    }
+
+    .xp.is-pinned .xp__cell {
+      min-height: 0;
+      height: 100%;
+    }
+  }
+</style>
+
+<script>
+  const RATIO = 0.72; // sideways px per scrolled px
+  const LERP = 0.1; // easing towards the target each frame (Lenis default)
+
+  function init(section: HTMLElement) {
+    const track = section.querySelector<HTMLElement>('[data-xp-track]')!;
+    const viewport = section.querySelector<HTMLElement>('[data-xp-viewport]')!;
+    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const cells = [...track.querySelectorAll<HTMLElement>('.xp__cell')];
+    const dialog = section.querySelector<HTMLDialogElement>('[data-xp-dialog]')!;
+    const dialogTitle = section.querySelector<HTMLElement>('[data-xp-dialog-title]')!;
+
+    const desktop = matchMedia('(min-width: 1024px)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+    let travel = 0;
+    let current = 0;
+    let target = 0;
+    let raf = 0;
+
+    const pinned = () => desktop.matches && !reduced.matches;
+
+    function layout() {
+      section.classList.toggle('is-pinned', pinned());
+      if (!pinned()) {
+        section.style.height = '';
+        track.style.transform = '';
+        return;
+      }
+      travel = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      section.style.height = `${innerHeight + travel / RATIO}px`;
+      onScroll();
+      current = target;
+      apply();
+    }
+
+    function onScroll() {
+      if (!pinned()) return;
+      const top = section.getBoundingClientRect().top;
+      const progress = Math.min(1, Math.max(0, -top / (section.offsetHeight - innerHeight || 1)));
+      target = progress * travel;
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+
+    function apply() {
+      track.style.transform = `translate3d(${-current}px, 0, 0)`;
+    }
+
+    function tick() {
+      current += (target - current) * LERP;
+      if (Math.abs(target - current) < 0.5) current = target;
+      apply();
+      raf = current === target ? 0 : requestAnimationFrame(tick);
+    }
+
+    function filter(id: string) {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.filter === id)));
+      track.classList.add('is-swapping');
+      // jump back to the start of the row, like the reference
+      if (pinned() && section.getBoundingClientRect().top < 0) {
+        scrollTo({ top: scrollY + section.getBoundingClientRect().top, behavior: 'smooth' });
+      } else {
+        viewport.scrollTo({ left: 0 });
+      }
+      setTimeout(() => {
+        let n = 0;
+        cells.forEach((c) => {
+          const show = id === 'all' || c.dataset.category === id;
+          c.hidden = !show;
+          if (show) c.querySelector('.xp__num')!.textContent = String(++n);
+        });
+        layout();
+        track.classList.remove('is-swapping');
+      }, 200);
+    }
+
+    tabs.forEach((t) => t.addEventListener('click', () => filter(t.dataset.filter!)));
+
+    // arrow keys move between tabs
+    section.querySelector('[role="tablist"]')!.addEventListener('keydown', (e) => {
+      const k = (e as KeyboardEvent).key;
+      if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
+      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      const next = tabs[(i + (k === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      next.focus();
+      next.click();
+    });
+
+    // keyboard focus inside a pinned cell: scroll the page so that cell is in view
+    track.addEventListener('focusin', (e) => {
+      if (!pinned()) return;
+      const cell = (e.target as HTMLElement).closest<HTMLElement>('.xp__cell');
+      if (!cell) return;
+      const x = Math.min(travel, Math.max(0, cell.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft)));
+      const start = scrollY + section.getBoundingClientRect().top;
+      scrollTo({ top: start + x / RATIO });
+    });
+
+    section.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) =>
+      b.addEventListener('click', () => {
+        dialogTitle.textContent = b.dataset.title ?? '';
+        dialog.showModal();
+      }),
+    );
+    section.querySelector('[data-xp-close]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', layout);
+    desktop.addEventListener('change', layout);
+    reduced.addEventListener('change', layout);
+    document.fonts?.ready.then(layout);
+    layout();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-xp]').forEach(init);
+</script>

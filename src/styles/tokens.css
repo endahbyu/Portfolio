@@ -52,3 +52,64 @@
   --radius: 4px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
+
+/*
+ * Semantic design system (DESIGN-DIRECTION §4.0–4.1).
+ * Layer 1 primitives → layer 2 semantic. New components use ONLY the
+ * semantic names; the older tokens above stay until every page moves over.
+ */
+:root {
+  /* 1 · primitives */
+  --neutral-0: #fbfbf8;
+  --neutral-50: #f5f4ef;
+  --neutral-100: #ebe9e0;
+  --neutral-200: #e4e3de;
+  --neutral-300: #c9c9c4;
+  --neutral-400: #a8a8a2;
+  --neutral-600: #71717a;
+  --neutral-900: #18181b;
+  --orange-100: #ffb534;
+  --orange-200: #ff8a2a;
+  --orange-300: #f25a1f;
+  --orange-400: #d93a12;
+  --orange-500: #b02a10;
+
+  /* 2 · semantic colour */
+  --color-bg-default: var(--neutral-0);
+  --color-bg-subtle: var(--neutral-50);
+  --color-bg-muted: var(--neutral-100);
+  --color-text-default: var(--neutral-900);
+  --color-text-muted: var(--neutral-600);
+  --color-border-default: var(--neutral-300);
+  --color-border-strong: var(--neutral-400);
+  --color-focus: var(--neutral-900);
+
+  /* semantic type */
+  --font-geist: 'Geist Variable', system-ui, sans-serif;
+  --font-geist-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --text-h2: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); /* 36 → 56 */
+  --text-h4: 1.25rem; /* 20 */
+  --text-body: 1rem; /* 16 */
+  --text-eyebrow: 0.875rem; /* 14 */
+  --text-count: 0.75rem;
+
+  /* semantic space & size */
+  --space-gap-2xs: 4px;
+  --space-gap-xs: 8px;
+  --space-gap-sm: 16px;
+  --space-gap-md: 24px;
+  --space-gap-lg: 40px;
+  --space-inset-cell: 40px;
+  --space-inset-cell-mobile: 16px;
+  --size-module: 60px;
+
+  /* motion */
+  --motion-duration-fast: 200ms;
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --size-module: 120px;
+  }
+}

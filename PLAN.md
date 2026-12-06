@@ -101,9 +101,12 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 
 ---
 
-## Fase 2 — Layout ⏳
+## Fase 2 — Layout 🚧
 
-- [ ] Footer + band oranye bergaris
+- [x] Navbar sticky dengan jam Kuala Lumpur + CTA *Work with me*
+- [x] About slide panel di `/about/`
+- [x] Ruler atas di hero + ruler scroll di kiri (desktop)
+- [x] Footer grid sel + wordmark "design" interaktif (menggantikan band oranye bergaris)
 - [ ] `BlockStack`: tumpukan block oranye selebar modul (termasuk setengah block & diamond)
 - [ ] `GridDots`: titik hitam 4px di persimpangan, fade-in saat load
 - [ ] Page transition pakai Astro View Transitions (`<ClientRouter />`)
@@ -117,7 +120,8 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 - [ ] Collection `projects` (sudah ada): sesuaikan schema dengan template case study (timeline, tools, tim) dan kategori **UI/UX · Web · Editorial**
 - [ ] Collection baru `exploration` (nama, tag interaksi, catatan desain, daftar state)
 - [ ] Pindahkan 3–4 case study dari endahdesign.framer.ai
-- [ ] Halaman: Home (dengan Services), Work (fallback list dulu), Case study, UI Exploration, About, Contact, 404 — tanpa animasi besar
+- [x] Home: Hero, (01) Selected work, (02) UI Exploration, (03) Approach, (04) Contact — copy masih placeholder
+- [ ] Halaman: Work (fallback list dulu), Case study, UI Exploration, About, Contact, 404 — tanpa animasi besar
 - [ ] Metadata dasar per halaman
 
 ---
@@ -147,6 +151,7 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 
 ## Fase 6 — Kanvas draggable ⏳
 
+- [x] Kanvas window di Contact (Home): drag title bar, panah keyboard, tray minimise, reset, list view — vanilla JS, tanpa library
 - [ ] Komponen `DraggableCanvas` (Motion: drag + inertia, klik naik ke atas, kontrol keyboard)
 - [ ] About: kartu tools, buku/majalah, fun facts
 - [ ] 404: game menyusun block → mascot bangun → tombol *Back home* (selalu terlihat sejak awal)
@@ -257,3 +262,9 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-02 | **Semua pekerjaan di branch `main`**; branch baru hanya dengan persetujuan Endah | Request Endah |
 | 2026-12-02 | **Semantic design system**: token 3 lapis (primitive → semantic → component), komponen hanya memakai semantic/component; struktur yang sama di Penpot | Terstruktur, rapi, mudah di-maintain; ganti warna cukup satu baris |
 | 2026-12-02 | Base path lewat env `SITE_URL` / `BASE_PATH` + helper `withBase()` | Pindah GitHub Pages → VPS cukup ganti env, tanpa ubah kode |
+| 2026-12-06 | **Home redesign** dibangun di kode setelah review Figma: navbar sticky + jam KL, About panel `/about/`, ruler atas + ruler scroll kiri, (01) Selected work row, (02) UI Exploration, (03) Approach + ikon isometrik, (04) Contact kanvas window, footer grid + wordmark | Hasil sesi grill + critique; referensi imdaryl.com, scrollbar-but-cooler, labs.griflan.com, try.link-kit.com, heronaiapp.com, paper.design/mono |
+| 2026-12-06 | Section Services, About snippet, dan band oranye footer dihapus dari Home | Services & bio pindah ke About panel; footer diganti grid + wordmark |
+| 2026-12-06 | Tab "All" di UI Exploration dihapus; kategori pertama terpilih default | Grid lebih fokus |
+| 2026-12-06 | Tipografi: style baru `Label/Mono`; H3/H4 tracking -1%; Body tracking 0; Label/Count Regular; class peran `.t-*` di `global.css` | Hierarki lebih jelas (review better-interface / awwwards) |
+| 2026-12-06 | Interaksi drag/ruler di Home pakai vanilla JS, bukan React island | Ringan, tanpa dependency; cukup untuk kebutuhan ini |
+| 2026-12-06 | Garis metrik wordmark di kode digeser 15.6px dari Figma | Di Figma garisnya terlalu tinggi dibanding metrik Geist yang sebenarnya |

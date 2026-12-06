@@ -172,11 +172,14 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 | `display` | 96/96 desktop, 40/48 mobile | -0.02em | Hero |
 | `h2` | 56/60 | -0.01em | Judul section |
 | `h2-sm` | 44/52 | -0.01em | Judul section kecil |
-| `h3` | 32/40 | — | Judul kartu |
-| `h4` | 24/32 | — | Heading lain |
-| `body-l` | 20/28 | -0.02em | Intro |
-| `body` | 16/24 | -0.01em | Teks umum |
-| `eyebrow` | 14/20 Geist Mono, uppercase | +0.02em | Label section, metadata |
+| `h3` | 32/40 | -0.01em | Judul kartu, statement footer (uppercase) |
+| `h4` | 24/32 | -0.01em | Judul langkah Approach, heading lain |
+| `body-l` | 20/28 | 0 | Intro |
+| `body` | 16/24 | 0 | Teks umum |
+| `eyebrow` / `Label/Mono` | 14/20 Geist Mono, uppercase | +0.02em | Label section, metadata, angka sel `01`, index `[01]` |
+| `Label/Count` | Geist 400 | — | Angka kecil di tab kategori (superscript) |
+
+Di kode, setiap peran punya class sendiri di `global.css`: `.t-display`, `.t-h2`, `.t-h3`, `.t-h4`, `.t-body-lg`, `.t-body`, `.t-muted`, `.t-category`, `.t-mono`, `.eyebrow`. Ukuran fluid ada di token `--text-*` (`clamp()`), jadi komponen tidak menulis ukuran sendiri.
 
 Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />`): self-hosted, preload otomatis, fallback metrics otomatis.
 
@@ -184,14 +187,18 @@ Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />
 
 | Komponen | Referensi | Spesifikasi |
 |---|---|---|
-| **Navbar** | mistral.ai | Tinggi 48px, sel-sel ber-divider 1px, logo di sel selebar 1 modul. |
+| **Navbar (sticky)** | mistral.ai | Tinggi 49px, menempel di atas saat scroll. Sel: logo · Home · About · Work · UI Exploration · spacer · jam lokal Kuala Lumpur (`Dec 6, 2:03 PM`, update tiap menit) · CTA hitam *Work with me*. Di bawah 768px jam dan CTA disembunyikan. |
+| **About panel** | labs.griflan.com/about | Panel geser dari kiri di bawah navbar, lebar maks 480px, tanpa scrim. URL jadi `/about/`. Ditutup dengan Esc, klik di luar, klik About lagi, atau klik Home. |
+| **Ruler** | imdaryl.com, scrollbar-but-cooler | Ruler atas di hero (label tiap 120px dari hairline kiri, garis kursor). Ruler scroll di kiri (desktop + mouse): menggantikan scrollbar, ada tanda section `01 Work` … `Footer`, tick membesar dekat kursor, klik/drag untuk scrub. |
 | **Sel / kartu** | mistral.ai | Sel ber-border hairline, sudut tajam, padding 40px (16–24px di mobile), saling menempel. |
 | **Block stack** | mistral.ai | Tumpukan block oranye selebar modul, dipakai di hero dan sebagai "sofa" mascot. |
 | **Sticky side nav** | mistral.ai (feature nav) | Kolom kiri yang sticky di case study, berfungsi sebagai section marker. |
 | **Globe Work** | labs.griflan.com | Lihat 7.2. |
 | **UI Exploration cell + pop up** | bencho.dev | Lihat 7.4. |
-| **Kanvas draggable** | paper.design/mono | Kartu yang bisa di-drag dengan inertia. Dipakai di About dan 404. |
-| **Footer band** | mistral.ai | Garis-garis horizontal penuh dari ramp oranye. |
+| **Work card** | try.link-kit.com | Kartu 4:5 sudut tajam di baris horizontal. Seluruh kartu adalah link ke case study. Label kursor "Judul →" mengikuti mouse. |
+| **Approach cell + iso icon** | heronaiapp.com | Sel ber-border putus-putus: label + `[01]`, ikon isometrik garis (listen, shape, craft, ship), judul H4, body muted. Ikon bisa diganti kapan saja (komponen `IsoIcon`). |
+| **Kanvas draggable (window)** | paper.design/mono | Jendela kecil ala desktop (email, Rive, buku, tools, fun facts, notes) di atas kertas grid. Drag lewat title bar, panah keyboard, × memperkecil ke tray, *Reset layout*, *View as list*. Dipakai di Contact (Home) dan nanti 404. |
+| **Footer grid + wordmark** | heronaiapp.com, paper.design/mono | Grid sel (statement, Pages, Elsewhere, Based in, New project, Say hello, mascot), lalu wordmark "design" bergaya konstruksi glyph: anchor, handle Bézier, garis metrik, bayangan halftone oranye. Anchor bisa di-drag dan memantul kembali. Band oranye bergaris dihapus. |
 | **Mascot** | — | Lihat bagian 5. |
 
 ---
@@ -266,6 +273,19 @@ Mascot **hidup di atas dan di sekitar block oranye**: duduk di atasnya, mendoron
 3. Titik persimpangan grid fade-in.
 4. Mascot "mendarat" di atas block.
 
+**Motion di Home (sudah dibangun):**
+
+| Elemen | Gerak |
+|---|---|
+| About panel | `translateX` 360ms ease-out |
+| Ikon Approach | garis tergambar (stroke-dashoffset) saat masuk layar, jeda 150ms per sel; garis putus-putus fade-in setelahnya |
+| Wordmark footer | outline tergambar 1.6s, guides → halftone → anchor muncul berurutan. Anchor yang di-drag kembali dengan spring k=900, c=30 (±250ms, sedikit overshoot) |
+| Ruler kiri | tick membesar dengan falloff cosinus dalam radius 48px dari kursor |
+| Work card | media zoom 1.03 saat hover; drag-to-scroll dengan mouse |
+| Contact window | drag mengikuti pointer, dibatasi kanvas |
+
+Drag dan ruler hanya aktif di ≥1024px dengan pointer halus (mouse/trackpad).
+
 **Aturan wajib:**
 - `prefers-reduced-motion`: semua langsung tampil tanpa animasi, globe tidak melayang sendiri, mascot berupa SVG statis.
 - Animasi cuma `transform` dan `opacity` sebisa mungkin.
@@ -288,15 +308,16 @@ Menu: **Home · Work · UI Exploration · About · Contact**
 ```
 
 ### 7.1 Home
-1. **Hero:**
-   - Headline besar di tengah.
-   - Tumpukan block oranye di kiri-kanan bawah, dengan mascot rebahan di atasnya.
-   - CTA *View work* / *Work with me*.
-2. **Selected Work:** 3–4 case study dalam sel ber-border, dengan link ke globe Work.
-3. **Services:** UI/UX Design · Web Design · Editorial Design, dalam tiga sel sejajar.
-4. **UI Exploration teaser:** 2–3 live components yang bisa langsung dicoba.
-5. **About snippet** + mascot.
-6. **Contact:** CTA + email (klik untuk copy), lalu footer dengan band oranye bergaris.
+Navbar sticky + ruler scroll di kiri (desktop). Urutan section:
+
+1. **Hero:** ruler atas, hairline satu modul dari tepi, busur, titik grid, block oranye + diamond, mascot line-art di block kiri (desktop). Headline "Interfaces with personality.", lede, CTA *View work* (→ Selected work) / *Work with me* (→ Contact).
+2. **(01) Selected work** — "Things I've shipped": baris kartu horizontal (scroll + snap, drag dengan mouse), maks 6 project featured, kartu terakhir "All work →". Tanpa cover, kartu menampilkan mockup CSS sesuai kategori (phone / spread / browser).
+3. **(02) UI Exploration** — "Try my components": tab kategori tanpa tab "All"; kategori pertama terpilih default.
+4. **(03) Approach** — "How we'll work together": 4 langkah (Listen, Shape, Craft, Ship) dengan ikon isometrik.
+5. **(04) Contact** — "Say hello.": kanvas window draggable; di bawah 1024px otomatis jadi daftar.
+6. **Footer:** grid sel + wordmark "design" + bar bawah (© dan *Back to top ↑*).
+
+Dihapus dari rencana awal: section Services (pindah ke About panel), About snippet (diganti About panel), dan band oranye footer.
 
 ### 7.2 Work — globe ala Griflan
 - **Bentuk:** dinding tile yang "dibungkus" ke permukaan bola raksasa, dilihat dari depan. Proyeksinya orthographic, baris mengikuti garis lintang, dan tile memudar saat bergulir ke tepi.
@@ -343,6 +364,8 @@ Menu: **Home · Work · UI Exploration · About · Contact**
 - Tidak ada tab Code (audiensnya studio dan klien, bukan developer).
 
 ### 7.5 About
+- **Sudah dibangun sebagai panel geser** dari kiri di atas Home (`/about/` merender Home dengan panel terbuka, jadi link dan refresh tetap jalan). Isi sekarang: mascot line-art, "Hi, I'm Endah.", bio, Services (UI/UX, Web, Editorial), kontak.
+- Rencana lanjutan (bisa masuk panel atau halaman penuh nanti):
 - Bio dengan suara sendiri, foto, pengalaman, skill, tools, CV (PDF).
 - Section **kanvas draggable**: kartu-kartu kecil berisi tools favorit, buku/majalah editorial yang menginspirasi, dan fun facts, yang bisa diacak-acak. Mascot nongkrong di atas salah satunya.
 

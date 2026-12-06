@@ -12,6 +12,8 @@ import { WM_WIDTH, WM_HEIGHT, verts, glyphPath, handleGeometry, isCorner, cellXs
 const d = glyphPath();
 const { lines, ends } = handleGeometry();
 const r1 = (n: number) => Math.round(n * 10) / 10;
+// smooth anchors are diamonds (Figma: Anchors · smooth), corner anchors squares
+const diamond = (x: number, y: number) => `M${r1(x)} ${r1(y - 3.5)}l3.5 3.5l-3.5 3.5l-3.5 -3.5z`;
 
 // ruler ticks along the frame edge (inset 16px), every 8px, longer every 40px
 let ticks = '';
@@ -36,8 +38,8 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
     data-wm-svg
   >
     <defs>
-      <pattern id="wm-dots" width="6" height="6" patternUnits="userSpaceOnUse">
-        <circle cx="3" cy="3" r="1.3" class="wm__dot"></circle>
+      <pattern id="wm-dots" width="4" height="4" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.2" class="wm__dot"></circle>
       </pattern>
       <mask id="wm-cut" maskUnits="userSpaceOnUse" x="0" y="0" width={WM_WIDTH} height={WM_HEIGHT}>
         <rect width={WM_WIDTH} height={WM_HEIGHT} fill="#fff"></rect>
@@ -96,7 +98,7 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
             isCorner[i] ? (
               <rect class="wm__anchor" x={r1(x - 2.5)} y={r1(y - 2.5)} width="5" height="5" data-i={i} />
             ) : (
-              <circle class="wm__anchor" cx={r1(x)} cy={r1(y)} r="2.5" data-i={i} />
+              <path class="wm__anchor wm__anchor--smooth" d={diamond(x, y)} data-i={i} />
             ),
           )
         }
@@ -161,8 +163,7 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
           a.setAttribute('x', String(x - 2.5));
           a.setAttribute('y', String(y - 2.5));
         } else {
-          a.setAttribute('cx', String(x));
-          a.setAttribute('cy', String(y));
+          a.setAttribute('d', `M${x} ${y - 3.5}l3.5 3.5l-3.5 3.5l-3.5 -3.5z`);
         }
         hits[i].setAttribute('cx', String(x));
         hits[i].setAttribute('cy', String(y));
@@ -289,6 +290,10 @@ const crosshairs = [cross(16, 16), cross(WM_WIDTH - 16, 16), cross(16, WM_HEIGHT
 
   .wm__anchor {
     fill: var(--color-text-default);
+  }
+
+  .wm__anchor--smooth {
+    fill: var(--color-accent-brand);
   }
 
   .wm__hits circle {

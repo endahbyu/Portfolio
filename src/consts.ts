@@ -20,6 +20,7 @@ export const CONTACT = {
   newProject: 'hello@example.com',
   sayHello: 'hi@example.com',
   city: 'Kuala Lumpur, Malaysia',
+  cityShort: 'KL, Malaysia',
   timeZone: 'Asia/Kuala_Lumpur',
 };
 

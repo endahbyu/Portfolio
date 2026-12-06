@@ -267,4 +267,8 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | Tab "All" di UI Exploration dihapus; kategori pertama terpilih default | Grid lebih fokus |
 | 2026-12-06 | Tipografi: style baru `Label/Mono`; H3/H4 tracking -1%; Body tracking 0; Label/Count Regular; class peran `.t-*` di `global.css` | Hierarki lebih jelas (review better-interface / awwwards) |
 | 2026-12-06 | Interaksi drag/ruler di Home pakai vanilla JS, bukan React island | Ringan, tanpa dependency; cukup untuk kebutuhan ini |
-| 2026-12-06 | Garis metrik wordmark di kode digeser 15.6px dari Figma | Di Figma garisnya terlalu tinggi dibanding metrik Geist yang sebenarnya |
+| 2026-12-06 | ~~Garis metrik wordmark di kode digeser 15.6px dari Figma~~ → dibatalkan: glyph di kode turun 14px dari Figma, sekarang disamakan; garis metrik Figma dikoreksi 1.6px | Figma = sumber kebenaran |
+| 2026-12-06 | Ruler kiri digambar skala halaman (bukan scrollbar mini); scrollbar bawaan tetap tampil; section tidak di-padding 24px (ruler menimpa), kecuali footer | Ikuti Figma 75:249 |
+| 2026-12-06 | UI Exploration: bg default, header eyebrow + H2 kiri, tombol "See all" (→ /work/ sementara) kanan, tab di bawah; sel mulai dari x=0 | Ikuti Figma 62:85 |
+| 2026-12-06 | Tombol "View as list" di Contact disembunyikan secara visual, muncul saat difokus keyboard | Tidak ada di Figma, tapi tetap dibutuhkan untuk aksesibilitas |
+| 2026-12-06 | Hero maks 700px, konten di baris tengah (140fr / auto / 106fr); footer Based in "KL, Malaysia" + nama kota muted | Ikuti Figma |

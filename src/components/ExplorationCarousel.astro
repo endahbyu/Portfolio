@@ -10,6 +10,7 @@
  */
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
+import { withBase } from '@/lib/url';
 import { explorations, CATEGORY_LABEL, type ExplorationCategory } from '@/data/explorations';
 
 const categories = Object.keys(CATEGORY_LABEL) as ExplorationCategory[];
@@ -28,27 +29,30 @@ const indexInCategory = (i: number) =>
 <section id="ui-exploration" class="xp" aria-labelledby="xp-title" data-xp data-ruler-label="02 UI Exploration">
   <div class="xp__pin">
     <header class="xp__head">
-      <div class="xp__meta">
-        <p class="xp__eyebrow">(02) UI Exploration</p>
-        <div class="xp__tabs" role="tablist" aria-label="Filter components">
-          {
-            tabs.map((t, i) => (
-              <button
-                class="xp__tab"
-                role="tab"
-                type="button"
-                aria-selected={i === 0 ? 'true' : 'false'}
-                aria-controls="xp-track"
-                data-filter={t.id}
-              >
-                {t.label}
-                <sup class="xp__count">{t.count}</sup>
-              </button>
-            ))
-          }
+      <div class="xp__row">
+        <div class="xp__titles">
+          <p class="xp__eyebrow">(02) UI Exploration</p>
+          <h2 id="xp-title" class="xp__title">Try my components</h2>
         </div>
+        <a class="btn xp__all" href={withBase('/work/')}>See all</a>
       </div>
-      <h2 id="xp-title" class="xp__title">Try my components</h2>
+      <div class="xp__tabs" role="tablist" aria-label="Filter components">
+        {
+          tabs.map((t, i) => (
+            <button
+              class="xp__tab"
+              role="tab"
+              type="button"
+              aria-selected={i === 0 ? 'true' : 'false'}
+              aria-controls="xp-track"
+              data-filter={t.id}
+            >
+              {t.label}
+              <sup class="xp__count">{t.count}</sup>
+            </button>
+          ))
+        }
+      </div>
     </header>
 
     <div class="xp__viewport" data-xp-viewport>
@@ -90,7 +94,7 @@ const indexInCategory = (i: number) =>
 <style>
   .xp {
     position: relative;
-    background: var(--color-bg-subtle);
+    background: var(--color-bg-default);
     color: var(--color-text-default);
     font-family: var(--font-geist);
     border-block: 1px solid var(--color-border-default);
@@ -101,12 +105,25 @@ const indexInCategory = (i: number) =>
     flex-direction: column;
   }
 
-  /* header: tabs bottom-left, heading right */
+  /* header (Figma 62:85): eyebrow + h2 left, See all right; tabs below */
   .xp__head {
     display: grid;
-    gap: var(--space-gap-md);
+    gap: var(--space-gap-sm);
     padding: var(--space-gap-lg) var(--space-inset-cell-mobile) var(--space-gap-md);
     border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .xp__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-gap-sm) var(--space-gap-lg);
+  }
+
+  .xp__titles {
+    display: grid;
+    gap: var(--space-gap-sm);
   }
 
   .xp__eyebrow {
@@ -116,13 +133,13 @@ const indexInCategory = (i: number) =>
     letter-spacing: 0.02em;
     text-transform: uppercase;
     color: var(--color-text-muted);
-    margin-bottom: var(--space-gap-sm);
   }
 
   .xp__tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-gap-sm);
+    gap: 0 var(--space-gap-sm);
+    margin-block: -12px; /* 44px tap targets, 20px visual row as in Figma */
   }
 
   .xp__tab {
@@ -156,7 +173,7 @@ const indexInCategory = (i: number) =>
     font-family: var(--font-geist);
     font-weight: 500;
     font-size: var(--text-h2);
-    line-height: 1.07;
+    line-height: 60px;
     letter-spacing: -0.01em;
   }
 
@@ -292,26 +309,12 @@ const indexInCategory = (i: number) =>
 
   @media (min-width: 1024px) {
     .xp__head {
-      grid-template-columns: 1fr 1fr;
-      align-items: end;
-      padding: var(--space-gap-lg) var(--space-inset-cell) var(--space-gap-md) var(--size-module);
-    }
-
-    .xp__title {
-      text-align: left;
+      padding: var(--space-gap-lg) var(--space-gap-lg) var(--space-gap-md);
     }
 
     .xp__cell {
       width: 446px;
       padding: var(--space-inset-cell);
-    }
-
-    .xp__track {
-      padding-left: var(--size-module);
-    }
-
-    .xp__cell:first-child {
-      border-left: 1px solid var(--color-border-default);
     }
 
     /* pinned mode, switched on by the script */
@@ -431,7 +434,7 @@ const indexInCategory = (i: number) =>
       if (!pinned()) return;
       const cell = (e.target as HTMLElement).closest<HTMLElement>('.xp__cell');
       if (!cell) return;
-      const x = Math.min(travel, Math.max(0, cell.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft)));
+      const x = Math.min(travel, Math.max(0, cell.offsetLeft));
       const start = scrollY + section.getBoundingClientRect().top;
       scrollTo({ top: start + x / RATIO });
     });

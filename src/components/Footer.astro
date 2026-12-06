@@ -46,15 +46,18 @@ const pages = [
     <div class="ft__cell ft__mascot" aria-hidden="true">
       <MascotLine width={200} />
     </div>
-    <div class="ft__cell">
+    <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">Based in</h2>
-      <p class="t-body-lg">{CONTACT.city}</p>
+      <p class="ft__stack">
+        <span class="t-body-lg">{CONTACT.cityShort}</span>
+        <span class="t-body-lg t-muted">{CONTACT.city}</span>
+      </p>
     </div>
-    <div class="ft__cell">
+    <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">New project</h2>
       <a class="t-body-lg" href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a>
     </div>
-    <div class="ft__cell">
+    <div class="ft__cell ft__cell--end">
       <h2 class="eyebrow">Say hello</h2>
       <a class="t-body-lg" href={`mailto:${CONTACT.sayHello}`}>{CONTACT.sayHello}</a>
     </div>
@@ -101,9 +104,20 @@ const pages = [
     border-right: 0;
   }
 
+  /* Figma Row 2: label at the top, value pinned to the bottom of the cell */
+  .ft__cell--end {
+    justify-content: space-between;
+  }
+
+  .ft__stack {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+  }
+
   .ft__cell ul {
     display: grid;
-    gap: 4px;
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;

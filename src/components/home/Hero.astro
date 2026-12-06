@@ -94,8 +94,10 @@ import MascotLine from '@/components/MascotLine.astro';
   .hero {
     position: relative;
     display: grid;
-    place-items: center;
-    height: clamp(560px, calc(100svh - var(--size-header)), 760px);
+    /* Figma: 700px tall, content block starts 140px down (140 / content / 106) */
+    grid-template-rows: 140fr auto 106fr;
+    justify-items: center;
+    height: clamp(560px, calc(100svh - var(--size-header)), 700px);
     overflow: hidden;
     border-bottom: 1px solid var(--color-border-default);
     isolation: isolate;
@@ -241,13 +243,10 @@ import MascotLine from '@/components/MascotLine.astro';
   .hero__content {
     display: grid;
     justify-items: center;
+    grid-row: 2;
     gap: var(--space-gap-lg);
-    padding: 64px var(--space-gap-md) 0;
+    padding: 0 var(--space-gap-md);
     text-align: center;
-  }
-
-  .hero__content h1 {
-    margin-top: calc(var(--space-gap-md) * -0.5);
   }
 
   .hero__lede {
@@ -277,7 +276,8 @@ import MascotLine from '@/components/MascotLine.astro';
 
     /* keep text clear of the hairlines */
     .hero__content {
-      padding-inline: calc(var(--size-module) + 12px);
+      grid-row: auto;
+      padding: 64px calc(var(--size-module) + 12px) 0;
     }
 
     .hero__arc {

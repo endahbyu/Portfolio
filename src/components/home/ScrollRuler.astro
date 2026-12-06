@@ -1,117 +1,119 @@
 ---
 /**
- * Left ruler that doubles as the page scrollbar (Figma: Home › Ruler · left (scrollbar)),
- * after scrollbar-but-cooler.vercel.app.
- * The whole page is mapped onto the rail: 8px minor / 24px major ticks, a longer tick and
- * a vertical label where each section starts ([data-ruler-label]), and a line for the
- * current position. Ticks near the pointer magnify; click or drag to scrub.
- * Desktop with a fine pointer only (≥1024px); the native scrollbar is hidden there.
- * Decorative duplicate of native scrolling, so it is hidden from assistive tech.
+ * Left ruler (Figma: Home › Ruler · left (scrollbar), node 75:249).
+ * Drawn at page scale and scrolls with the page, like a ruler laid along the paper:
+ * - Hero: px ticks every 8px (40px medium, 120px long) with labels 120, 240, …
+ *   measured from 24px below the hero top (under the top ruler).
+ * - From the first section on: a 6px tick every 24px.
+ * - Each section start ([data-ruler-label]): a 20px black mark, label reading upwards
+ *   just above it.
+ * - Pointer: a 2px current-position line at the pointer's y plus magnified ticks.
+ * Drag on the ruler to pan the page. Desktop with a fine pointer only (≥1024px).
+ * Decorative, so it is hidden from assistive tech.
  */
 ---
 
 <div class="ruler" aria-hidden="true" data-ruler>
   <svg class="ruler__svg" data-ruler-svg></svg>
   <div class="ruler__labels" data-ruler-labels></div>
-  <span class="ruler__pos" data-ruler-pos></span>
+  <svg class="ruler__cursor" data-ruler-cursor viewBox="0 -24 24 48" width="24" height="48">
+    <path class="ruler__mag" d="M16 -24H24M12 -12H24M12 12H24M16 24H24"></path>
+    <path class="ruler__mag" d="M4 0H24"></path>
+    <path class="ruler__pos" d="M0 0H24"></path>
+  </svg>
 </div>
 
 <script>
   const root = document.querySelector<HTMLElement>('[data-ruler]');
   const mq = window.matchMedia('(min-width: 1024px) and (pointer: fine)');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const NS = 'http://www.w3.org/2000/svg';
 
   if (root) {
     const svg = root.querySelector<SVGSVGElement>('[data-ruler-svg]')!;
     const labelsEl = root.querySelector<HTMLElement>('[data-ruler-labels]')!;
-    const pos = root.querySelector<HTMLElement>('[data-ruler-pos]')!;
-    type Tick = { el: SVGLineElement; y: number; base: number };
-    let ticks: Tick[] = [];
-    let H = 0;
-    let pointerY: number | null = null;
-    let raf = 0;
+    const cursor = root.querySelector<SVGSVGElement>('[data-ruler-cursor]')!;
+    let top = 0; // ruler top in page coordinates
 
-    const docMax = () => document.documentElement.scrollHeight - innerHeight;
+    const label = (text: string, y: number, x: number, cls: string) => {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.textContent = text;
+      s.style.left = `${x}px`;
+      s.style.top = `${y}px`;
+      labelsEl.append(s);
+    };
 
     function layout() {
       if (!mq.matches) return;
-      H = root!.clientHeight;
-      svg.setAttribute('viewBox', `0 0 24 ${H}`);
-      svg.replaceChildren();
-      ticks = [];
-      for (let y = 0; y <= H; y += 8) {
-        const base = y % 24 === 0 ? 6 : 3;
-        const el = document.createElementNS(NS, 'line');
-        el.setAttribute('x1', '24');
-        el.setAttribute('x2', String(24 - base));
-        el.setAttribute('y1', String(y + 0.5));
-        el.setAttribute('y2', String(y + 0.5));
-        svg.append(el);
-        ticks.push({ el, y, base });
-      }
       const docH = document.documentElement.scrollHeight;
+      top = root!.parentElement!.getBoundingClientRect().top + scrollY;
+      const H = docH - top;
+      root!.style.height = `${H}px`;
+      svg.setAttribute('viewBox', `0 0 24 ${H}`);
+      svg.setAttribute('height', String(H));
       labelsEl.replaceChildren();
-      document.querySelectorAll<HTMLElement>('[data-ruler-label]').forEach((s, i) => {
-        if (i === 0) return; // hero = the top of the rail
-        const y = Math.round(((s.getBoundingClientRect().top + scrollY) / docH) * H);
-        const mark = document.createElementNS(NS, 'line');
-        mark.setAttribute('class', 'is-section');
-        mark.setAttribute('x1', '4');
-        mark.setAttribute('x2', '24');
-        mark.setAttribute('y1', String(y + 0.5));
-        mark.setAttribute('y2', String(y + 0.5));
-        svg.append(mark);
-        const label = document.createElement('span');
-        label.textContent = s.dataset.rulerLabel!;
-        label.style.top = `${y + 4}px`;
-        labelsEl.append(label);
-      });
-      update();
-    }
 
-    function update() {
-      const p = docMax() > 0 ? scrollY / docMax() : 0;
-      pos.style.transform = `translateY(${Math.round(p * (H - 1))}px)`;
-      for (const t of ticks) {
-        let len = t.base;
-        if (pointerY !== null && !reduced.matches) {
-          const d = Math.abs(t.y - pointerY);
-          if (d < 48) len = t.base + (16 - t.base) * Math.cos((d / 48) * (Math.PI / 2));
+      const sections = [...document.querySelectorAll<HTMLElement>('[data-ruler-label]')].map((s) => ({
+        y: Math.round(s.getBoundingClientRect().top + scrollY - top),
+        h: s.offsetHeight,
+        text: s.dataset.rulerLabel!,
+      }));
+      const [hero, ...rest] = sections;
+      let minor = '';
+      let marks = '';
+
+      // hero: px ticks from 24px below its top
+      if (hero) {
+        const o = hero.y + 24;
+        for (let t = 0; o + t <= hero.y + hero.h - 4; t += 8) {
+          const len = t % 120 === 0 ? 12 : t % 40 === 0 ? 8 : 4;
+          minor += `M${24 - len} ${o + t + 0.5}H24`;
+          if (t > 0 && t % 120 === 0) label(String(t), o + t + 4, 2, 'is-px');
         }
-        t.el.setAttribute('x2', String(24 - len));
       }
+      // sections: 24px ticks, a start mark and a label above it
+      if (rest.length) {
+        for (let y = rest[0].y; y <= H; y += 24) minor += `M18 ${y + 0.5}H24`;
+        for (const s of rest) {
+          marks += `M4 ${s.y + 0.5}H24`;
+          label(s.text, s.y + 2, 4, 'is-section');
+        }
+      }
+      svg.innerHTML = `<path class="ruler__minor" d="${minor}"/><path class="ruler__mark" d="${marks}"/>`;
     }
 
-    const schedule = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(update);
+    // pointer anywhere on the page → current-position line on the ruler
+    const move = (e: PointerEvent) => {
+      if (!mq.matches || e.pointerType !== 'mouse') return;
+      cursor.style.transform = `translateY(${Math.round(e.pageY - top) - 24}px)`;
+      cursor.classList.add('is-on');
     };
+    document.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => cursor.classList.remove('is-on'));
 
-    const scrubTo = (clientY: number) => {
-      const y = clientY - root!.getBoundingClientRect().top;
-      window.scrollTo({ top: (y / H) * docMax(), behavior: 'instant' as ScrollBehavior });
-    };
-
-    root.addEventListener('pointermove', (e) => {
-      pointerY = e.clientY - root.getBoundingClientRect().top;
-      if (root.hasPointerCapture(e.pointerId)) scrubTo(e.clientY);
-      schedule();
-    });
-    root.addEventListener('pointerleave', () => {
-      pointerY = null;
-      schedule();
-    });
+    // drag on the ruler pans the page
+    let lastY: number | null = null;
     root.addEventListener('pointerdown', (e) => {
+      if (!mq.matches) return;
+      lastY = e.clientY;
       root.setPointerCapture(e.pointerId);
-      scrubTo(e.clientY);
+      root.classList.add('is-dragging');
     });
+    root.addEventListener('pointermove', (e) => {
+      if (lastY === null) return;
+      window.scrollBy({ top: lastY - e.clientY, behavior: 'instant' as ScrollBehavior });
+      lastY = e.clientY;
+    });
+    const end = () => {
+      lastY = null;
+      root.classList.remove('is-dragging');
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
 
     const apply = () => {
       document.documentElement.classList.toggle('has-ruler', mq.matches);
       layout();
     };
-    addEventListener('scroll', schedule, { passive: true });
     addEventListener('resize', layout);
     mq.addEventListener('change', apply);
     new ResizeObserver(layout).observe(document.body);
@@ -126,66 +128,84 @@
   }
 
   @media (min-width: 1024px) and (pointer: fine) {
-    :global(html.has-ruler) {
-      scrollbar-width: none;
-    }
-
-    :global(html.has-ruler::-webkit-scrollbar) {
-      display: none;
-    }
-
     .ruler {
-      position: fixed;
-      top: var(--size-header);
-      bottom: 0;
+      position: absolute;
+      top: 0;
       left: 0;
       z-index: 30;
       display: block;
       width: 24px;
-      background: var(--color-bg-default);
       border-right: 1px solid var(--color-border-default);
-      cursor: ns-resize;
+      cursor: grab;
       touch-action: none;
       user-select: none;
+    }
+
+    .ruler.is-dragging {
+      cursor: grabbing;
     }
   }
 
   .ruler__svg {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     width: 24px;
-    height: 100%;
     overflow: visible;
   }
 
-  .ruler__svg :global(line) {
+  .ruler__svg :global(.ruler__minor),
+  .ruler__mag {
     stroke: var(--color-border-strong);
     stroke-width: 1;
+    fill: none;
   }
 
-  .ruler__svg :global(line.is-section) {
+  .ruler__svg :global(.ruler__mark) {
     stroke: var(--color-text-default);
+    stroke-width: 1;
+    fill: none;
   }
 
+  /* labels read upwards (Figma: text rotated 90°) */
   .ruler__labels :global(span) {
     position: absolute;
-    left: 5px;
     writing-mode: vertical-rl;
+    transform: rotate(180deg);
     font-family: var(--font-geist-mono);
     font-size: 10px;
     line-height: 12px;
     letter-spacing: 0.02em;
     text-transform: uppercase;
-    color: var(--color-text-muted);
     white-space: nowrap;
   }
 
-  .ruler__pos {
+  .ruler__labels :global(.is-px) {
+    color: var(--color-text-muted);
+  }
+
+  /* section label: its end sits on the start mark */
+  .ruler__labels :global(.is-section) {
+    color: var(--color-text-default);
+    translate: 0 -100%;
+  }
+
+  .ruler__cursor {
     position: absolute;
     top: 0;
     left: 0;
-    width: 24px;
-    height: 1px;
-    background: var(--color-text-default);
+    overflow: visible;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ruler__cursor.is-on {
+    visibility: visible;
+  }
+
+  .ruler__pos {
+    stroke: var(--color-text-default);
+    stroke-width: 2;
+    fill: none;
   }
 </style>

@@ -189,7 +189,7 @@ Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />
 |---|---|---|
 | **Navbar (sticky)** | mistral.ai | Tinggi 49px, menempel di atas saat scroll. Sel: logo · Home · About · Work · UI Exploration · spacer · jam lokal Kuala Lumpur (`Dec 6, 2:03 PM`, update tiap menit) · CTA hitam *Work with me*. Di bawah 768px jam dan CTA disembunyikan. |
 | **About panel** | labs.griflan.com/about | Panel geser dari kiri di bawah navbar, lebar maks 480px, tanpa scrim. URL jadi `/about/`. Ditutup dengan Esc, klik di luar, klik About lagi, atau klik Home. |
-| **Ruler** | imdaryl.com, scrollbar-but-cooler | Ruler atas di hero (label tiap 120px dari hairline kiri, garis kursor). Ruler scroll di kiri (desktop + mouse): menggantikan scrollbar, ada tanda section `01 Work` … `Footer`, tick membesar dekat kursor, klik/drag untuk scrub. |
+| **Ruler** | imdaryl.com, scrollbar-but-cooler | Ruler atas di hero (label tiap 120px dari hairline kiri, garis kursor). Ruler kiri (desktop + mouse, Figma 75:249): skala halaman, ikut scroll seperti penggaris di atas kertas. Hero: tick px tiap 8px dengan label 120, 240, …; setelahnya tick 6px tiap 24px; tanda hitam + label vertikal di awal tiap section. Garis posisi 2px + tick membesar mengikuti kursor; drag di ruler untuk menggeser halaman. Scrollbar bawaan browser tetap tampil. |
 | **Sel / kartu** | mistral.ai | Sel ber-border hairline, sudut tajam, padding 40px (16–24px di mobile), saling menempel. |
 | **Block stack** | mistral.ai | Tumpukan block oranye selebar modul, dipakai di hero dan sebagai "sofa" mascot. |
 | **Sticky side nav** | mistral.ai (feature nav) | Kolom kiri yang sticky di case study, berfungsi sebagai section marker. |
@@ -279,8 +279,8 @@ Mascot **hidup di atas dan di sekitar block oranye**: duduk di atasnya, mendoron
 |---|---|
 | About panel | `translateX` 360ms ease-out |
 | Ikon Approach | garis tergambar (stroke-dashoffset) saat masuk layar, jeda 150ms per sel; garis putus-putus fade-in setelahnya |
-| Wordmark footer | outline tergambar 1.6s, guides → halftone → anchor muncul berurutan. Anchor yang di-drag kembali dengan spring k=900, c=30 (±250ms, sedikit overshoot) |
-| Ruler kiri | tick membesar dengan falloff cosinus dalam radius 48px dari kursor |
+| Wordmark footer | gaya paper.design/mono: anchor sudut kotak, anchor halus diamond oranye, ujung handle lingkaran berongga, halftone oranye offset (14,14). Outline tergambar 1.6s, guides → halftone → anchor muncul berurutan. Anchor yang di-drag kembali dengan spring k=900, c=30 (±250ms, sedikit overshoot) |
+| Ruler kiri | garis posisi 2px + tick membesar (8/12/20/12/8px) di posisi kursor |
 | Work card | media zoom 1.03 saat hover; drag-to-scroll dengan mouse |
 | Contact window | drag mengikuti pointer, dibatasi kanvas |
 

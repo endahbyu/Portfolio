@@ -86,7 +86,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
       <ul data-ct-tray-list></ul>
     </div>
     <div class="ct__actions">
-      <button class="btn" type="button" data-ct-list aria-pressed="false">View as list</button>
+      <button class="btn ct__list-btn" type="button" data-ct-list aria-pressed="false">View as list</button>
       <button class="btn" type="button" data-ct-reset>Reset layout</button>
     </div>
   </div>
@@ -429,5 +429,15 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     .ct {
       padding: 72px var(--space-inset-cell-mobile) 32px;
     }
+  }
+
+  /* Not in the Figma layout: kept for keyboard and screen-reader users, shown on focus */
+  .ct__list-btn:not(:focus-visible, [aria-pressed='true']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

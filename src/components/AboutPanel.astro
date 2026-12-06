@@ -7,6 +7,7 @@
  */
 import { CONTACT } from '@/consts';
 import MascotLine from './MascotLine.astro';
+import { withBase } from '@/lib/url';
 
 interface Props {
   open?: boolean;
@@ -60,6 +61,11 @@ const services = [
         <li><a href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a></li>
         <li>
           <a href="https://www.linkedin.com/" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+        </li>
+        <li>
+          <a href={withBase(CONTACT.cv)} target="_blank" rel="noopener">
+            CV (PDF) <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span>
+          </a>
         </li>
       </ul>
     </section>

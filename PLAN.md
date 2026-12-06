@@ -289,3 +289,4 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | About panel › services: nomor 01–04 dihapus, baris rapat tetap | Permintaan Endah |
 | 2026-12-06 | Figma About panel (76:312) disamakan: label services + Contact pakai variabel baru `color/text/accent` (→ orange/500), garis di atas daftar, baris 16/24 padding 7, gap label→daftar 12 | Code dan Figma singkron |
 | 2026-12-06 | About panel › Contact disamakan dengan services: label oranye, garis di atas, link dalam baris rapat 16px bergaris bawah; Figma 76:382 ikut (list 146:342) | Permintaan Endah: hierarchy Contact sama dengan services |
+| 2026-12-06 | About panel › Contact: baris "CV (PDF) ↗" ditambahkan (buka di tab baru), path di `CONTACT.cv`; `public/cv.pdf` masih placeholder 1 halaman, ganti dengan CV asli | Samakan dengan Figma |

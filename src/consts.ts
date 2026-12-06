@@ -21,6 +21,8 @@ export const CONTACT = {
   sayHello: 'hi@example.com',
   city: 'Kuala Lumpur, Malaysia',
   timeZone: 'Asia/Kuala_Lumpur',
+  /** Replace public/cv.pdf with the real CV (placeholder for now). */
+  cv: '/cv.pdf',
 };
 
 export const SOCIAL = [

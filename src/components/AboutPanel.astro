@@ -54,10 +54,14 @@ const services = [
       ))
     }
 
-    <section class="about__contact" aria-label="Contact">
+    <section class="about__service about__contact" aria-label="Contact">
       <h3 class="eyebrow about__label">Contact</h3>
-      <a class="t-body-lg" href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a>
-      <a class="t-body-lg" href="https://www.linkedin.com/" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+      <ul>
+        <li><a href={`mailto:${CONTACT.newProject}`}>{CONTACT.newProject}</a></li>
+        <li>
+          <a href="https://www.linkedin.com/" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+        </li>
+      </ul>
     </section>
   </div>
 </aside>
@@ -211,12 +215,6 @@ const services = [
     line-height: 24px;
   }
 
-
-  .about__contact {
-    display: grid;
-    gap: 12px;
-    justify-items: start;
-  }
 
   .about__contact a {
     text-decoration: none;

@@ -93,10 +93,11 @@
   --color-block-2: var(--orange-200);
   --color-block-3: var(--orange-300);
   --color-grid-dot: var(--neutral-900);
-  --color-grid-paper: var(--neutral-200);
   --color-halftone: var(--orange-75);
   /* Paper-style canvas (paper.design/mono, blue → our orange, softened) */
+  /* Contact canvas (Paper-style): grid, window chrome */
   --color-canvas-grid: var(--orange-25);
+  --color-canvas-window: var(--orange-75);
   --color-guide: var(--orange-25);
   --color-guide-label: var(--orange-75);
 

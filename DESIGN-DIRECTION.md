@@ -197,7 +197,7 @@ Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />
 | **UI Exploration cell + pop up** | bencho.dev | Lihat 7.4. |
 | **Work card** | try.link-kit.com | Kartu 4:5 sudut tajam di baris horizontal. Seluruh kartu adalah link ke case study. Label kursor "Judul →" mengikuti mouse. |
 | **Approach cell + iso icon** | heronaiapp.com | Sel ber-border putus-putus: label + `[01]`, ikon isometrik garis (listen, shape, craft, ship), judul H4, body muted. Ikon bisa diganti kapan saja (komponen `IsoIcon`). |
-| **Kanvas draggable (window)** | paper.design/mono | Jendela kecil ala desktop (email, Rive, buku, tools, fun facts, notes) di atas kertas grid. Drag lewat title bar, panah keyboard, × memperkecil ke tray, *Reset layout*, *View as list*. Dipakai di Contact (Home) dan nanti 404. |
+| **Kanvas draggable (window)** | paper.design/mono | Jendela kecil ala desktop (email, Rive, buku, tools, fun facts, notes) di atas kertas grid ala Paper: grid 1px 12×24 `--color-canvas-grid` (oranye soft), border & bayangan jendela `--color-canvas-window`; jendela utama (email) tetap hitam. Grid ini **hanya** di Contact, bukan di body. Drag lewat title bar, panah keyboard, × memperkecil ke tray, *Reset layout*, *View as list*. Dipakai di Contact (Home) dan nanti 404. |
 | **Footer grid + wordmark** | heronaiapp.com, paper.design/mono | Grid sel (statement, Pages, Elsewhere, Based in, New project, Say hello, mascot), lalu wordmark "design" bergaya konstruksi glyph: anchor, handle Bézier, garis metrik, bayangan halftone oranye. Anchor bisa di-drag dan memantul kembali. Band oranye bergaris dihapus. |
 | **Mascot** | — | Lihat bagian 5. |
 

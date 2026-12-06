@@ -19,12 +19,7 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  /* Paper-style canvas: 1px grid, 12 × 24 cells (paper.design/mono) */
-  background-color: var(--color-bg-default);
-  background-image:
-    linear-gradient(to right, var(--color-canvas-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-canvas-grid) 1px, transparent 1px);
-  background-size: 12px 24px;
+  background: var(--color-bg-default);
   color: var(--color-text-default);
   font-family: var(--font-geist);
   font-size: var(--text-body);

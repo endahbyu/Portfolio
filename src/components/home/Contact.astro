@@ -218,10 +218,11 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     display: grid;
     padding: 96px var(--space-gap-lg) 32px;
     background-color: var(--color-bg-default);
+    /* Paper-style canvas (paper.design/mono): 1px grid, 12 × 24 cells, soft orange */
     background-image:
-      linear-gradient(to right, var(--color-grid-paper) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--color-grid-paper) 1px, transparent 1px);
-    background-size: 24px 24px;
+      linear-gradient(to right, var(--color-canvas-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-canvas-grid) 1px, transparent 1px);
+    background-size: 12px 24px;
     border-top: 1px solid var(--color-border-default);
   }
 
@@ -247,8 +248,8 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     left: var(--x);
     width: var(--w);
     background: var(--color-bg-default);
-    border: 1px solid var(--color-border-strong);
-    box-shadow: 4px 4px 0 var(--color-border-strong);
+    border: 1px solid var(--color-canvas-window);
+    box-shadow: 4px 4px 0 var(--color-canvas-window);
   }
 
   .win[hidden] {
@@ -261,7 +262,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
   }
 
   .win.is-dragging {
-    box-shadow: 8px 8px 0 var(--color-border-strong);
+    box-shadow: 8px 8px 0 var(--color-canvas-window);
   }
 
   .win--primary.is-dragging {
@@ -271,7 +272,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
   .win__bar {
     display: flex;
     align-items: stretch;
-    border-bottom: 1px solid var(--color-border-default);
+    border-bottom: 1px solid var(--color-canvas-window);
   }
 
   .win__handle,
@@ -356,7 +357,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 
   .ct__tray :global(.ct__tab) {
     padding: 8px 12px;
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-canvas-window);
     background: var(--color-bg-default);
     color: inherit;
     cursor: pointer;

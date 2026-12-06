@@ -3,9 +3,10 @@
  * Sticky site header (Figma: Home › Navbar).
  * Cells: logo · Home · About · Work · UI Exploration · spacer · local time · Work with me.
  * "About" opens the About slide panel (see AboutPanel.astro) and is marked current while it is open.
- * The clock shows Endah's local time in Kuala Lumpur, updated every minute; hidden without JS.
+ * The clock is a live digital clock (hh:mm:ss AM) in the visitor's own time zone,
+ * ticking every second; hidden without JS.
  */
-import { NAV, SITE, CONTACT } from '@/consts';
+import { NAV, SITE } from '@/consts';
 import { stripBase, withBase } from '@/lib/url';
 import MascotLogo from './MascotLogo.astro';
 
@@ -48,31 +49,31 @@ const isCurrent = (href: string) => {
     </ul>
   </nav>
   <span class="site-header__spacer"></span>
-  <time class="site-header__time" data-clock data-tz={CONTACT.timeZone} hidden></time>
+  <time class="site-header__time" data-clock hidden></time>
   <a class="site-header__cta" href={withBase('/#contact')}>Work with me</a>
 </header>
 
 <script>
-  const fmt = (tz: string) =>
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
+  // No timeZone option: Intl uses the visitor's own time zone.
+  const f = new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  });
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   for (const el of document.querySelectorAll<HTMLTimeElement>('[data-clock]')) {
-    const f = fmt(el.dataset.tz!);
     const tick = () => {
       const now = new Date();
       el.textContent = f.format(now);
       el.dateTime = now.toISOString();
-      setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+      // Re-align to the next whole second so the digits never drift or skip.
+      setTimeout(tick, 1000 - now.getMilliseconds());
     };
     tick();
+    el.title = `Your local time (${zone})`;
     el.hidden = false;
-    el.setAttribute('aria-label', `Local time in Kuala Lumpur: ${el.textContent}`);
   }
 </script>
 

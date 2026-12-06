@@ -45,16 +45,11 @@ const services = [
       services.map((s) => (
         <section class="about__service" aria-label={s.title}>
           <h3 class="eyebrow about__label">{s.title}</h3>
-          <ol>
-            {s.items.map((i, n) => (
-              <li>
-                <span class="about__index" aria-hidden="true">
-                  {String(n + 1).padStart(2, '0')}
-                </span>
-                {i}
-              </li>
+          <ul>
+            {s.items.map((i) => (
+              <li>{i}</li>
             ))}
-          </ol>
+          </ul>
         </section>
       ))
     }
@@ -193,7 +188,7 @@ const services = [
   }
 
   /* Services read like an editorial table of contents (ref. labs.griflan.com/about):
-     accent label → hairline → tight numbered rows; space sits between groups, not rows. */
+     accent label → hairline → tight rows; space sits between groups, not rows. */
   .about__label {
     color: var(--color-text-accent);
   }
@@ -203,28 +198,19 @@ const services = [
     gap: 12px;
   }
 
-  .about__service ol {
+  .about__service ul {
     list-style: none;
     padding: 0;
     border-top: 1px solid var(--color-border-default);
   }
 
   .about__service li {
-    display: grid;
-    grid-template-columns: 32px 1fr;
-    align-items: baseline;
     padding-block: 7px;
     border-bottom: 1px solid var(--color-border-default);
     font-size: var(--text-body);
     line-height: 24px;
   }
 
-  .about__index {
-    font-family: var(--font-geist-mono);
-    font-size: var(--text-count);
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
-  }
 
   .about__contact {
     display: grid;

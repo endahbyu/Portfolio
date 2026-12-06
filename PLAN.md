@@ -287,3 +287,4 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | Jam navbar: tooltip native `title` diganti tooltip custom (hitam, muncul langsung saat hover/fokus keyboard, `role=tooltip`); jam bisa difokus dengan Tab | `title` bawaan lambat muncul dan tidak ada di layar sentuh |
 | 2026-12-06 | About panel › services jadi gaya daftar isi editorial (ref. labs.griflan.com/about): label mono oranye `--color-text-accent` (orange-500, kontras ≥4.5:1), garis di atas daftar, baris rapat 16px dengan nomor 01–04 mono muted; jarak besar hanya antar grup | Permintaan Endah: hierarchy lebih jelas, gap terlalu jauh |
 | 2026-12-06 | About panel › services: nomor 01–04 dihapus, baris rapat tetap | Permintaan Endah |
+| 2026-12-06 | Figma About panel (76:312) disamakan: label services + Contact pakai variabel baru `color/text/accent` (→ orange/500), garis di atas daftar, baris 16/24 padding 7, gap label→daftar 12 | Code dan Figma singkron |

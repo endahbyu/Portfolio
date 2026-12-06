@@ -49,7 +49,10 @@ const isCurrent = (href: string) => {
     </ul>
   </nav>
   <span class="site-header__spacer"></span>
-  <time class="site-header__time" data-clock hidden></time>
+  <span class="site-header__clock" data-clock-wrap tabindex="0" aria-describedby="clock-tip" hidden>
+    <time class="site-header__time" data-clock></time>
+    <span class="site-header__tip" id="clock-tip" role="tooltip" data-clock-tip></span>
+  </span>
   <a class="site-header__cta" href={withBase('/#contact')}>Work with me</a>
 </header>
 
@@ -63,7 +66,8 @@ const isCurrent = (href: string) => {
   });
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  for (const el of document.querySelectorAll<HTMLTimeElement>('[data-clock]')) {
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-clock-wrap]')) {
+    const el = wrap.querySelector<HTMLTimeElement>('[data-clock]')!;
     const tick = () => {
       const now = new Date();
       el.textContent = f.format(now);
@@ -72,8 +76,8 @@ const isCurrent = (href: string) => {
       setTimeout(tick, 1000 - now.getMilliseconds());
     };
     tick();
-    el.title = `Your local time (${zone})`;
-    el.hidden = false;
+    wrap.querySelector('[data-clock-tip]')!.textContent = `Your local time (${zone.replace(/_/g, ' ')})`;
+    wrap.hidden = false;
   }
 </script>
 
@@ -131,10 +135,54 @@ const isCurrent = (href: string) => {
     flex: 1;
   }
 
-  .site-header__time {
+  .site-header__clock {
+    position: relative;
     display: flex;
     align-items: center;
     padding-inline: 16px;
+    cursor: default;
+  }
+
+  .site-header__clock[hidden] {
+    display: none;
+  }
+
+  .site-header__clock:focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* Custom tooltip: shows at once on hover or keyboard focus (native title is slow and absent on touch). */
+  .site-header__tip {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    padding: 6px 10px;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity var(--motion-duration-fast) var(--motion-ease-out),
+      transform var(--motion-duration-fast) var(--motion-ease-out);
+  }
+
+  .site-header__clock:hover .site-header__tip,
+  .site-header__clock:focus-visible .site-header__tip {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header__tip {
+      transform: none;
+    }
+  }
+
+  .site-header__time {
     color: var(--color-text-muted);
     font-weight: 400;
     letter-spacing: 0;
@@ -161,7 +209,7 @@ const isCurrent = (href: string) => {
   }
 
   @media (max-width: 767px) {
-    .site-header__time,
+    .site-header__clock,
     .site-header__cta {
       display: none;
     }

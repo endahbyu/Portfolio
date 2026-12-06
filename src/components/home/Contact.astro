@@ -265,6 +265,10 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     box-shadow: 8px 8px 0 var(--color-canvas-window);
   }
 
+  .win--primary .win__bar {
+    border-bottom-color: var(--color-text-default);
+  }
+
   .win--primary.is-dragging {
     box-shadow: 8px 8px 0 var(--color-text-default);
   }

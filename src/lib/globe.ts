@@ -1,9 +1,10 @@
 /**
  * Work globe (ref. labs.griflan.com, rebuilt in WebGL/Three.js instead of WebGPU).
  *
- * A flat, endlessly repeating wall of project clusters is wrapped onto a big sphere
- * in the vertex shader and viewed through an orthographic camera, so clusters bend
- * and fade towards the edges. Each project = one cluster of 6 tiles (2 rows × 3).
+ * A flat, endlessly repeating wall of project clusters is wrapped over a huge curved
+ * surface that rolls away from the viewer (like standing on a planet and looking at its
+ * horizon). A tilted perspective camera makes rows shrink towards the horizon and
+ * columns converge, as on Griflan; tiles fade out as they turn away from the camera. Each project = one cluster of 6 tiles (2 rows × 3).
  * Every project appears twice, half a period apart, so duplicates never sit together.
  *
  * Browse: drag with inertia, wheel / shift+wheel, arrow keys, slow drift when idle.
@@ -41,8 +42,8 @@ interface Options {
 }
 
 // ---- layout (world units) ----
-const CELL_W = 820;
-const CELL_H = 600;
+const CELL_W = 680;
+const CELL_H = 560;
 const COLS = 6;
 const TILE_H = 140;
 const GAP = 6;
@@ -56,9 +57,14 @@ const PATTERNS = [
 ];
 const CLUSTER_W = ROW_W + GAP * 2;
 const CLUSTER_H = TILE_H * 2 + GAP;
-const RADIUS = 1150;
-/** World units per CSS pixel at zoom 1. */
-const WORLD_PER_PX = 1.55;
+/** Cylinder radius: smaller = stronger roll-off towards the horizon (Griflan-like). */
+const RADIUS = 2000;
+/** Wheel / keyboard speed: world units per CSS pixel. */
+const WORLD_PER_PX = 1.6;
+const FOV = 40;
+/** Browse pose, relative to the surface point under the view (top of the curve):
+    camera height, z offset, pitch in degrees. Tuned so the horizon sits near the top. */
+const BROWSE = { h: 800, z: 0, pitch: 60 };
 const GRID_X = CELL_W / 5;
 const GRID_Y = CELL_H / 4;
 
@@ -68,10 +74,17 @@ const CELL_PX_H = 344;
 
 const SPHERE = /* glsl */ `
   uniform float uR;
+  uniform vec3 uCam;
+  // Plane y rolls forward over a cylinder whose top is at the origin.
   vec3 sphere(vec2 p) {
-    float th = p.x / uR;
-    float ph = p.y / uR;
-    return vec3(uR * sin(th) * cos(ph), uR * sin(ph), uR * cos(th) * cos(ph));
+    float a = p.y / uR;
+    return vec3(p.x, uR * cos(a) - uR, -uR * sin(a));
+  }
+  // 1 when the surface faces the camera, 0 at grazing angles / beyond the horizon.
+  float facing(vec2 p, vec3 s) {
+    float a = p.y / uR;
+    vec3 n = vec3(0.0, cos(a), -sin(a));
+    return dot(n, normalize(uCam - s));
   }
 `;
 
@@ -92,11 +105,11 @@ const TILE_VERT = /* glsl */ `
     c = mod(c + 0.5 * uPeriod, uPeriod) - 0.5 * uPeriod;
     vec2 p = c + position.xy * iSize;
     vec3 s = sphere(p);
-    float fade = smoothstep(0.08, 0.6, s.z / uR);
+    float fade = smoothstep(0.02, 0.32, facing(p, s));
     float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
     vAlpha = fade * mix(1.0, mix(0.1, 1.0, isFocus), uFocusMix);
     vUv = mix(iUv.xy, iUv.zw, uv);
-    gl_Position = projectionMatrix * viewMatrix * vec4(s.xy, s.z - uR, 1.0);
+    gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
   }
 `;
 
@@ -119,8 +132,8 @@ const GRID_VERT = /* glsl */ `
     vec2 p = position.xy;
     vec3 s = sphere(p);
     vWorld = p + uOffset;
-    vFade = smoothstep(0.0, 0.7, s.z / uR);
-    gl_Position = projectionMatrix * viewMatrix * vec4(s.xy, s.z - uR, 1.0);
+    vFade = smoothstep(0.0, 0.4, facing(p, s));
+    gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
   }
 `;
 
@@ -182,8 +195,10 @@ export function createGlobe(o: Options) {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(new THREE.Color(colors.bg), 1);
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -RADIUS * 4, RADIUS * 4);
-  camera.position.z = 10;
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 30000);
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const look = new THREE.Vector3();
 
   // ---- atlas ----
   const tilesTotal = n * 6;
@@ -375,6 +390,7 @@ export function createGlobe(o: Options) {
 
   const uniforms = {
     uR: { value: RADIUS },
+    uCam: { value: new THREE.Vector3() },
     uOffset: { value: new THREE.Vector2() },
     uPeriod: { value: new THREE.Vector2(PW, PH) },
     uFocus: { value: -1 },
@@ -396,6 +412,7 @@ export function createGlobe(o: Options) {
   const gridMat = new THREE.ShaderMaterial({
     uniforms: {
       uR: uniforms.uR,
+      uCam: uniforms.uCam,
       uOffset: uniforms.uOffset,
       uFocusMix: uniforms.uFocusMix,
       uCell: { value: new THREE.Vector2(GRID_X, GRID_Y) },
@@ -408,8 +425,9 @@ export function createGlobe(o: Options) {
     depthWrite: false,
     depthTest: false,
   });
-  const gridSize = Math.PI * RADIUS;
-  const grid = new THREE.Mesh(new THREE.PlaneGeometry(gridSize, gridSize, 160, 160), gridMat);
+  const gridGeo = new THREE.PlaneGeometry(18000, RADIUS * 2.4, 240, 200);
+  gridGeo.translate(0, RADIUS * 0.6, 0);
+  const grid = new THREE.Mesh(gridGeo, gridMat);
   grid.frustumCulled = false;
   scene.add(grid, tiles);
 
@@ -436,24 +454,50 @@ export function createGlobe(o: Options) {
     height = canvas.clientHeight || 1;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height, false);
-    const w = (width * WORLD_PER_PX) / 2;
-    const h = (height * WORLD_PER_PX) / 2;
-    camera.left = -w;
-    camera.right = w;
-    camera.top = h;
-    camera.bottom = -h;
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    pose(uniforms.uFocusMix.value);
     requestRender();
   }
 
-  /** Screen point → world (plane) point, or null outside the sphere. */
+  /** Camera between the browse pose (m=0) and straight above the focused cluster (m=1). */
+  function pose(m: number) {
+    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const aspect = width / height;
+    const d = Math.max(CLUSTER_W / (0.78 * aspect * 2 * t), CLUSTER_H / (0.66 * 2 * t));
+    const L = THREE.MathUtils.lerp;
+    const pr = THREE.MathUtils.degToRad(BROWSE.pitch);
+    const by = BROWSE.h - Math.sin(pr) * 1000;
+    const bz = BROWSE.z - Math.cos(pr) * 1000;
+    camera.position.set(0, L(BROWSE.h, d, m), L(BROWSE.z, 0, m));
+    look.set(0, L(by, 0, m), L(bz, 0, m));
+    camera.up.set(0, 1 - m, -m).normalize();
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+    uniforms.uCam.value.copy(camera.position);
+  }
+
+  /** Screen point → plane point relative to the offset (ray vs. curved surface). */
+  function planeAt(px: number, py: number) {
+    ndc.set((px / width) * 2 - 1, -(py / height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const { origin: o, direction: d } = raycaster.ray;
+    const oy = o.y + RADIUS;
+    const A = d.y * d.y + d.z * d.z;
+    const B = 2 * (oy * d.y + o.z * d.z);
+    const C = oy * oy + o.z * o.z - RADIUS * RADIUS;
+    const disc = B * B - 4 * A * C;
+    if (A === 0 || disc < 0) return null;
+    const t = (-B - Math.sqrt(disc)) / (2 * A);
+    if (t < 0) return null;
+    const y = o.y + t * d.y;
+    const z = o.z + t * d.z;
+    return { x: o.x + t * d.x, y: Math.atan2(-z, y + RADIUS) * RADIUS };
+  }
+
   function pick(px: number, py: number) {
-    const X = ((px - width / 2) * WORLD_PER_PX) / zoom;
-    const Y = (-(py - height / 2) * WORLD_PER_PX) / zoom;
-    if (X * X + Y * Y >= RADIUS * RADIUS * 0.98) return null;
-    const ph = Math.asin(Y / RADIUS);
-    const th = Math.asin(Math.max(-1, Math.min(1, X / (RADIUS * Math.cos(ph)))));
-    return { x: th * RADIUS + off.x, y: ph * RADIUS + off.y };
+    const p = planeAt(px, py);
+    return p && { x: p.x + off.x, y: p.y + off.y };
   }
 
   function hit(px: number, py: number): number | null {
@@ -480,12 +524,6 @@ export function createGlobe(o: Options) {
     return best;
   }
 
-  function focusZoom() {
-    const vw = width * WORLD_PER_PX;
-    const vh = height * WORLD_PER_PX;
-    return Math.min((vw * 0.78) / CLUSTER_W, (vh * 0.66) / CLUSTER_H);
-  }
-
   function animateTo(x: number, y: number, z: number, m: number) {
     const dur = o.reducedMotion ? 0 : 950;
     anim = {
@@ -505,7 +543,7 @@ export function createGlobe(o: Options) {
     } else {
       uniforms.uFocus.value = project;
       const t = nearest(project);
-      animateTo(t.x, t.y, focusZoom(), 1);
+      animateTo(t.x, t.y, 1, 1);
     }
     o.onFocus(project);
   }
@@ -520,6 +558,8 @@ export function createGlobe(o: Options) {
   let moved = 0;
   let last = { x: 0, y: 0, t: 0 };
   let downAt = { x: 0, y: 0 };
+  let grab: { x: number; y: number } | null = null;
+  const grabOff = new THREE.Vector2();
 
   function onDown(e: PointerEvent) {
     if (e.button !== 0) return;
@@ -527,6 +567,9 @@ export function createGlobe(o: Options) {
     moved = 0;
     last = { x: e.clientX, y: e.clientY, t: performance.now() };
     downAt = { x: e.clientX, y: e.clientY };
+    const rect = canvas.getBoundingClientRect();
+    grab = planeAt(e.clientX - rect.left, e.clientY - rect.top);
+    grabOff.copy(off);
     vel.set(0, 0);
     canvas.setPointerCapture(e.pointerId);
     lastInput = performance.now();
@@ -539,16 +582,19 @@ export function createGlobe(o: Options) {
       return;
     }
     const now = performance.now();
-    const dx = e.clientX - last.x;
-    const dy = e.clientY - last.y;
     moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
-    if (moved > 4 && focus === null) {
+    const cur = planeAt(e.clientX - rect.left, e.clientY - rect.top);
+    if (moved > 4 && focus === null && grab && cur) {
       canvas.style.cursor = 'grabbing';
-      const k = WORLD_PER_PX / zoom;
-      off.x -= dx * k;
-      off.y += dy * k;
+      // Keep the grabbed point under the pointer (true "grab" under perspective).
+      const nx = grabOff.x + (grab.x - cur.x);
+      const ny = grabOff.y + (grab.y - cur.y);
       const dt = Math.max(1, now - last.t);
-      vel.set((-dx * k) / dt, (dy * k) / dt).multiplyScalar(16);
+      const ddx = Math.max(-300, Math.min(300, nx - off.x));
+      const ddy = Math.max(-300, Math.min(300, ny - off.y));
+      vel.set(ddx / dt, ddy / dt).multiplyScalar(16);
+      off.set(off.x + ddx, off.y + ddy);
+      grabOff.set(off.x - (grab.x - cur.x), off.y - (grab.y - cur.y));
       if (vel.lengthSq() > 0.01) drift.copy(vel).normalize();
       requestRender();
     }
@@ -585,7 +631,7 @@ export function createGlobe(o: Options) {
       }
       return;
     }
-    const k = (WORLD_PER_PX / zoom) * (e.deltaMode === 1 ? 16 : 1);
+    const k = WORLD_PER_PX * (e.deltaMode === 1 ? 16 : 1);
     const dx = e.shiftKey ? e.deltaY : e.deltaX;
     const dy = e.shiftKey ? 0 : e.deltaY;
     off.x += dx * k;
@@ -604,6 +650,9 @@ export function createGlobe(o: Options) {
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();
+  // Start with the first cluster just below the middle of the view, like Griflan.
+  const start = planeAt(width / 2, height * 0.6);
+  if (start) off.set(slots[0].cx - start.x, slots[0].cy - start.y);
 
   // ---- loop ----
   let prev = performance.now();
@@ -643,8 +692,7 @@ export function createGlobe(o: Options) {
     // Animations interpolate absolute from/to values each frame, so wrapping here is safe.
     off.set(((off.x % PW) + PW) % PW, ((off.y % PH) + PH) % PH);
     uniforms.uOffset.value.copy(off);
-    camera.zoom = zoom;
-    camera.updateProjectionMatrix();
+    pose(uniforms.uFocusMix.value);
     renderer.render(scene, camera);
     o.onMove(off.x, off.y);
     if (active) requestRender();

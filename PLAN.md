@@ -139,7 +139,7 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 
 ## Fase 5 — Work ⏳
 
-- [x] Globe WebGL (Three.js): dinding tile dibungkus ke bola, orthographic, tak berujung
+- [x] Globe WebGL (Three.js): dinding tile menggulung di silinder, kamera perspektif, tak berujung
 - [ ] Cluster case study (besar) + UI Exploration (kecil), duplikat dijauhkan
 - [x] Navigasi: drag + inertia, scroll, keyboard, drift saat diam (mati saat reduced-motion)
 - [x] Menu kategori yang "menerbangkan" globe ke project (tombol Index)
@@ -292,3 +292,4 @@ lalu menyesuaikan kode agar sama persis dengan desain.
 | 2026-12-06 | About panel › Contact: baris "CV (PDF) ↗" ditambahkan (buka di tab baru), path di `CONTACT.cv`; `public/cv.pdf` masih placeholder 1 halaman, ganti dengan CV asli | Samakan dengan Figma |
 | 2026-12-07 | **Work globe dibangun** (`src/lib/globe.ts`, Three.js vanilla tanpa React): 1 project = cluster 6 tile (2×3), tiap project muncul 2× setengah periode berjauhan, grid lintang/bujur hairline + garis oranye sesekali, koordinat KL di pojok, baris tagline, ticker, tombol Index (daftar isi per disiplin) dan List view. Klik cluster → fokus ala Griflan (pill: ← All · project ▾ · Work with me, pill tag di bawah), scroll/panah pindah project, Esc keluar. **Tanpa link case study** dulu (nanti dedicated page per case). Disiplin baru `web`; field `gallery`; 10 project placeholder. Mobile & reduced-motion default List view | Hasil grill 2026-12-07 + rekaman labs.griflan.com dari Endah |
 | 2026-12-07 | Figma: frame baru "Work — globe" (150:342) dan "Work — focus mode" (150:498) di bawah About panel; cluster digambar datar (kelengkungan hanya di WebGL), semua warna dari variabel | Code dan Figma singkron |
+| 2026-12-07 | Kelengkungan globe diperkuat: proyeksi orthographic-bola diganti **kamera perspektif + permukaan silinder menggulung** (radius 2000, kamera h800, pitch 60°), cell 680×560, cluster pertama mulai di 60% tinggi layar. Picking pakai ray–silinder; mode fokus tetap datar | Feedback Endah: "kelengkungannya kurang kuat", dibandingkan dengan labs.griflan.com |

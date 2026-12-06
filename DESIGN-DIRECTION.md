@@ -319,7 +319,7 @@ Navbar sticky + ruler scroll di kiri (desktop). Urutan section:
 Dihapus dari rencana awal: section Services (pindah ke About panel), About snippet (diganti About panel), dan band oranye footer.
 
 ### 7.2 Work — globe ala Griflan
-- **Bentuk:** dinding tile yang "dibungkus" ke permukaan bola raksasa, dilihat dari depan. Proyeksinya orthographic, baris mengikuti garis lintang, dan tile memudar saat bergulir ke tepi.
+- **Bentuk:** dinding tile yang "menggulung" di permukaan silinder raksasa (radius 2000), dilihat dengan kamera **perspektif** yang miring 60° dari ketinggian 800. Seperti Griflan: garis horizontal tetap lurus, garis vertikal mengerucut ke titik hilang, baris paling bawah paling besar dan makin rapat ke arah horizon di atas. Tile memudar saat bergulir melewati horizon. Mode fokus tetap melihat cluster lurus dari atas (datar).
 - **Tak berujung:** berputar terus ke kiri/kanan dan atas/bawah. Satu project bisa muncul beberapa kali, dan duplikatnya dijauhkan satu sama lain.
 - **Isi:** case study (cluster besar) + item UI Exploration (cluster kecil), supaya tile unik cukup banyak.
 - **Navigasi:**

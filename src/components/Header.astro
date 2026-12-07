@@ -410,8 +410,8 @@ const isCurrent = (href: string) => {
   }
 
   /* Type: the digits are the cell's content, so they step up one size from the 14px nav
-     labels (20px, --text-body-lg) without competing with page headings; captions and the
-     period drop to 12px mono caps, muted, so the numbers carry the weight. */
+     labels (20px, --text-body-lg) without competing with page headings; captions drop to
+     10px and the period to 12px mono caps, muted, so the numbers carry the weight. */
   .clock {
     display: flex;
     align-items: flex-start;
@@ -427,7 +427,7 @@ const isCurrent = (href: string) => {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    width: 3.5rem;
+    width: 3rem;
   }
 
   .clock__digits,
@@ -481,6 +481,12 @@ const isCurrent = (href: string) => {
 
   .clock__period {
     margin-left: 2px;
+  }
+
+  /* Captions are an index to the digits, not content: the smallest step (10px), so the
+     20px numbers clearly lead. */
+  .clock__cap {
+    font-size: var(--text-micro);
   }
 
   /* Compact clock for medium screens: digits and period only, on one line. Below 960px

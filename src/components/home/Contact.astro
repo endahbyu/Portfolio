@@ -98,6 +98,13 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 <script>
   const ct = document.querySelector<HTMLElement>('[data-ct]');
   if (ct) {
+    // Reveal pin: the section's height feeds the sticky offset (see .ct.is-pinned), so a
+    // section taller than the view pins by its top instead of its bottom.
+    const pin = () => ct.style.setProperty('--ct-h', `${ct.offsetHeight}px`);
+    pin();
+    new ResizeObserver(pin).observe(ct);
+    ct.classList.add('is-pinned');
+
     const canvas = ct.querySelector<HTMLElement>('[data-ct-canvas]')!;
     const trayList = ct.querySelector<HTMLUListElement>('[data-ct-tray-list]')!;
     const listBtn = ct.querySelector<HTMLButtonElement>('[data-ct-list]')!;
@@ -325,10 +332,12 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 </script>
 
 <style>
-  /* Pinned to the viewport bottom while the page sheet above slides off it — but only
-     where the whole section fits on screen (see the media query below). Taller than
-     the viewport (the stacked list on phones, short laptop screens) a sticky bottom
-     would keep its top, heading and first windows, hidden under the sheet for good. */
+  /* Reveal: the section stays pinned while the page sheet above slides off it.
+     Fits the view → pinned to the bottom (bottom: 0), as before.
+     Taller than the view (phones, short screens) → a negative bottom pins it by its
+     TOP, just under the sticky header, so the sheet uncovers the heading first and the
+     rest scrolls on normally (bottom: 0 would keep the top hidden under the sheet).
+     --ct-h is the section height, set by the script; without JS it simply scrolls. */
   .ct {
     position: relative;
     z-index: 0;
@@ -565,11 +574,9 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     }
   }
 
-  @media (min-width: 1024px) and (min-height: 900px) {
-    .ct {
-      position: sticky;
-      bottom: 0;
-    }
+  .ct.is-pinned {
+    position: sticky;
+    bottom: min(0px, calc(100dvh - var(--size-header) - var(--ct-h, 0px)));
   }
 
   /* Phones: two columns, so the short text cards pair up and the list has rhythm;

@@ -309,7 +309,7 @@ Menu: **Home · Work · UI Exploration · About · Contact**
 ### 7.1 Home
 Navbar sticky + ruler scroll di kiri (desktop). Urutan section:
 
-1. **Hero:** ruler atas, hairline satu modul dari tepi, busur, titik grid, block oranye + diamond, mascot line-art di block kiri (desktop). Headline "Interfaces with personality.", lede, CTA *View work* (→ Selected work) / *Work with me* (→ Contact).
+1. **Hero:** dibuat bersih: ruler atas + kiri dan block kuning/oranye + diamond di pojok bawah saja (hairline, busur, titik grid dan mascot line dihapus). Headline "Interfaces with personality.", lede, CTA *View work* (→ Selected work) / *Work with me* (→ Contact).
 2. **(01) Selected work** — "Things I've shipped": baris kartu horizontal (scroll + snap, drag dengan mouse), maks 6 project featured, kartu terakhir "All work →". Tanpa cover, kartu menampilkan mockup CSS sesuai kategori (phone / spread / browser).
 3. **(02) UI Exploration** — "Try my components": tab kategori tanpa tab "All"; kategori pertama terpilih default.
 4. **(03) Approach** — "How we'll work together": 4 langkah (Listen, Shape, Craft, Ship) dengan ikon isometrik.

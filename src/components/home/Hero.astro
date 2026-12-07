@@ -2,11 +2,10 @@
 /**
  * Home · Hero (Figma: Home › Hero).
  * Top ruler (hero only): px from the left hairline, a cursor line shows the pointer's x.
- * Grid: hairlines one module in from each edge, a quarter arc, grid dots, orange blocks.
- * The line mascot lounges on the left blocks until the Rive version lands.
+ * Grid: orange/yellow blocks in the bottom corners only (guides, arc, dots and the
+ * line mascot were removed to keep the hero clean).
  */
 import { withBase } from '@/lib/url';
-import MascotLine from '@/components/MascotLine.astro';
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero data-side-ruler="24">
@@ -17,13 +16,6 @@ import MascotLine from '@/components/MascotLine.astro';
   </div>
 
   <div class="hero__grid" aria-hidden="true">
-    <span class="hero__line hero__line--l"></span>
-    <span class="hero__line hero__line--r"></span>
-    <span class="hero__arc"></span>
-    <span class="hero__dot" style="--x: 0; --y: 232px"></span>
-    <span class="hero__dot" style="--x: 0; --y: calc(100% - var(--size-module) * 2)"></span>
-    <span class="hero__dot hero__dot--r" style="--y: calc(100% - var(--size-module) * 2)"></span>
-
     <span class="block b1" style="left: 0; bottom: var(--size-module)"></span>
     <span class="block b3" style="left: 0; bottom: 0"></span>
     <span class="block block--half b1" style="left: var(--size-module); bottom: 0"></span>
@@ -32,8 +24,6 @@ import MascotLine from '@/components/MascotLine.astro';
     <span class="block b2" style="right: 0; bottom: 0"></span>
     <span class="block b3" style="right: var(--size-module); bottom: 0"></span>
     <span class="block block--diamond b3"></span>
-
-    <MascotLine width={200} class="hero__mascot" />
   </div>
 
   <div class="hero__content">
@@ -162,46 +152,6 @@ import MascotLine from '@/components/MascotLine.astro';
     z-index: -1;
   }
 
-  .hero__line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: var(--color-border-default);
-  }
-
-  .hero__line--l {
-    left: var(--size-module);
-  }
-
-  .hero__line--r {
-    right: var(--size-module);
-  }
-
-  .hero__arc {
-    position: absolute;
-    left: calc(var(--size-module) - 472px);
-    top: -700px;
-    width: 944px;
-    aspect-ratio: 1;
-    border: 1px solid var(--color-border-default);
-    border-radius: 50%;
-  }
-
-  .hero__dot {
-    position: absolute;
-    left: calc(var(--size-module) - 2px);
-    top: calc(var(--y) - 2px);
-    width: 4px;
-    height: 4px;
-    background: var(--color-grid-dot);
-  }
-
-  .hero__dot--r {
-    left: auto;
-    right: calc(var(--size-module) - 3px);
-  }
-
   .block {
     position: absolute;
     width: var(--size-module);
@@ -233,12 +183,6 @@ import MascotLine from '@/components/MascotLine.astro';
     background: var(--color-block-3);
   }
 
-  .hero__grid :global(.hero__mascot) {
-    position: absolute;
-    left: 40px;
-    bottom: calc(var(--size-module) * 2);
-  }
-
   /* ---------- content ---------- */
   .hero__content {
     display: grid;
@@ -261,12 +205,6 @@ import MascotLine from '@/components/MascotLine.astro';
     gap: 12px;
   }
 
-  @media (max-width: 1023px) {
-    .hero__grid :global(.hero__mascot) {
-      display: none;
-    }
-  }
-
   @media (max-width: 767px) {
     .hero {
       height: auto;
@@ -274,14 +212,10 @@ import MascotLine from '@/components/MascotLine.astro';
       padding-block: 96px calc(var(--size-module) * 3 + 16px);
     }
 
-    /* keep text clear of the hairlines */
+    /* keep text clear of the corner blocks */
     .hero__content {
       grid-row: auto;
       padding: 64px calc(var(--size-module) + 12px) 0;
-    }
-
-    .hero__arc {
-      display: none;
     }
   }
 </style>

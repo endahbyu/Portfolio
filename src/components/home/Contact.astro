@@ -221,11 +221,11 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     display: grid;
     padding: 96px var(--space-gap-lg) 32px;
     background-color: var(--color-bg-default);
-    /* Paper-style canvas (paper.design/mono): 1px grid, square 24 × 24 cells, soft orange */
+    /* Paper-style canvas (paper.design/mono): 1px grid, square 12 × 12 cells, soft orange */
     background-image:
       linear-gradient(to right, var(--color-canvas-grid) 1px, transparent 1px),
       linear-gradient(to bottom, var(--color-canvas-grid) 1px, transparent 1px);
-    background-size: 24px 24px;
+    background-size: 12px 12px;
     /* Windows dragged past the edge are cut off here instead of widening the page. */
     overflow-x: clip;
   }

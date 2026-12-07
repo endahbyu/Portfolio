@@ -141,7 +141,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 
 - **Spacing mikro:** kelipatan **4px**. Nilai yang sering dipakai: 16, 24, 40, 80, 120, 160.
 - **Padding section:** 160px (section besar) atau 80px.
-- **Navbar:** tinggi 64px (sama dengan bar judul page Work), font 20px, border bawah 1px, divider 1px di antara item.
+- **Navbar:** tinggi 64px, font 16px, border bawah 1px, divider 1px di antara item.
 
 **Grid yang terlihat** (persis Mistral, tidak ada pola grid di seluruh background):
 - **Hairline solid 1px** warna `--color-border-default` di batas kolom dan sel.
@@ -187,7 +187,7 @@ Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />
 
 | Komponen | Referensi | Spesifikasi |
 |---|---|---|
-| **Navbar (sticky)** | mistral.ai | Tinggi 64px (font 20px, logo mengisi tinggi sel), menempel di atas saat scroll. Sel: logo · Home · About · Work · UI Exploration · spacer · jam digital live di zona waktu pengunjung (`03:33:45 AM`, detik berjalan) · CTA hitam *Work with me*. Di bawah 768px jam dan CTA disembunyikan. |
+| **Navbar (sticky)** | mistral.ai | Tinggi 64px (font 16px, logo mengisi tinggi sel), menempel di atas saat scroll. Sel: logo · Home · About · Work · UI Exploration · spacer · jam digital live di zona waktu pengunjung (`03:33:45 AM`, detik berjalan) · CTA hitam *Work with me*. Di bawah 768px jam dan CTA disembunyikan. |
 | **About panel** | labs.griflan.com/about | Panel geser dari kiri di bawah navbar, lebar maks 480px, tanpa scrim. URL jadi `/about/`. Ditutup dengan Esc, klik di luar, klik About lagi, atau klik Home. Daftar services bergaya daftar isi: label mono oranye (`--color-text-accent`), garis di atas, baris rapat tanpa nomor. |
 | **Ruler** | imdaryl.com, scrollbar-but-cooler | Ruler atas di hero (label tiap 120px dari hairline kiri, garis kursor). Ruler kiri (desktop + mouse): hanya di hero dan footer, ruler px statis (tick tiap 8px, label 120, 240, …), tanpa label section. Fitur scrollbar (cursor, drag, tanda section) di-skip dulu. |
 | **Sel / kartu** | mistral.ai | Sel ber-border hairline, sudut tajam, padding 40px (16–24px di mobile), saling menempel. |
@@ -330,7 +330,7 @@ Dihapus dari rencana awal: section Services (pindah ke About panel), About snipp
   - Globe **tidak pernah berhenti** (seperti Griflan): momentum lemparan drag melambat lalu langsung menyatu dengan gerakan melayang tanpa jeda, ke arah lemparan terakhir, dengan kecepatan ±0.2 lebar cluster per detik (mengacu ke video Griflan). Mati saat reduced-motion.
 - **Kategori** (UI/UX · Web · Editorial) ada di menu. Memilih project dari menu "menerbangkan" globe ke project itu.
 - **Klik cluster:** kamera terbang masuk sampai cluster memenuhi layar (mode fokus ala Griflan). **Signature moment (beda dari Griflan):** selama terbang cluster *menggembung seperti bantal* (pillow bend, puncak di tengah perjalanan, rata saat mendarat). Saat pindah project di mode fokus (scroll/panah), **cluster tetap di tempat dan bekerja persis seperti slider code_4**: cluster digambar sebagai satu bidang (gambar cluster yang dikomposisi, resolusi tinggi), satu notch wheel mouse langsung pindah satu project (trackpad: scrub kontinu 0.0025 per px), posisi mengejar dengan faktor 0.05 lalu snap ke project terdekat, isi seluruh cluster bergulir vertikal tanpa fade. Intensitas bertanda: scroll ke bawah bantal menggembung ke depan (garis luar cluster ditahan di dalam layar, hanya tengahnya yang maju), scroll ke atas melengkung ke belakang + mengecil; intensitas meluruh sendiri (×0.98/frame). Antar project ada jeda kosong (16% tinggi cluster) supaya jelas "ini project berikutnya". Permukaan globe diratakan saat fokus jadi cluster benar-benar persegi panjang, dan cluster full bleed ala Griflan (±97% lebar, hampir setinggi layar). Saat fokus hanya pill atas yang tampil: koordinat, tag, ticker, Index dan List view disembunyikan. Judul pill berganti saat snap. **List view** (tombol pojok kanan bawah) = mode fokus dengan step versi slider: kamera *terbang ke samping* ke cluster berikutnya sementara isi tile wipe dari project lama, dengan pillow bend. Saat aktif tombolnya jadi "Globe view" untuk kembali. Grid kartu HTML tetap ada sebagai fallback (mobile, reduced motion, tanpa WebGL); Index tetap jadi daftar lengkap. Reduced motion: langsung pindah tanpa efek. Pill atas: ← All · nama project ▾ (picker custom ala shadcn Select: daftar per disiplin dengan label mono oranye, tahun di kanan, ✓ di project aktif; "Work with me" tidak diulang karena sudah ada di header). Scroll/panah pindah ke project berikutnya, Esc atau klik area kosong untuk keluar. Belum ada link ke case study (dedicated page per case menyusul). UI Exploration belum masuk globe.
-- **Overlay:** baris tagline (UI/UX + Web + Editorial · Work · Interfaces with a point of view), koordinat Kuala Lumpur di pojok atas, ticker di bawah tengah, tombol Index (kiri bawah) dan List view (kanan bawah).
+- **Overlay:** (baris tagline dihapus 2026-12-07; globe langsung di bawah nav) koordinat Kuala Lumpur di pojok atas, ticker di bawah tengah, tombol Index (kiri bawah) dan List view (kanan bawah).
 - **Tampilan:** tema terang, garis lintang/bujur memakai warna hairline.
 - **Fallback:** grid list biasa (dengan filter kategori) untuk mobile lemah, `prefers-reduced-motion`, dan browser tanpa WebGL.
 

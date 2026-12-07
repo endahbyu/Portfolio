@@ -50,12 +50,6 @@ const ticker = [
   <section class="work" data-work data-view="globe" aria-labelledby="work-title">
     <h1 id="work-title" class="visually-hidden">Work</h1>
 
-    <div class="work__bar">
-      <p>UI/UX + Web + Editorial</p>
-      <p class="work__bar-title">Work</p>
-      <p>Interfaces with a point of view</p>
-    </div>
-
     <div class="work__stage" data-stage>
       <canvas class="work__canvas" data-globe aria-hidden="true"></canvas>
       <div
@@ -507,44 +501,15 @@ const ticker = [
   }
 
   .work {
-    --work-bar: 64px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--work-bar) auto;
     border-bottom: 1px solid var(--color-border-default);
   }
 
   .work[data-view='globe'] {
     height: calc(100dvh - var(--size-header));
-    grid-template-rows: var(--work-bar) 1fr;
+    grid-template-rows: 1fr;
     overflow: hidden;
-  }
-
-  /* ---- tagline row (Griflan's second header row) ---- */
-  .work__bar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: stretch;
-    border-bottom: 1px solid var(--color-border-default);
-    background: var(--color-bg-default);
-    position: relative;
-    z-index: 2;
-  }
-
-  .work__bar p {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding-inline: 24px;
-    color: var(--color-text-muted);
-  }
-
-  .work__bar-title {
-    min-width: 240px;
-    border-inline: 1px solid var(--color-border-default);
-    font-size: var(--text-h4);
-    font-weight: 500;
-    color: var(--color-text-default) !important;
   }
 
   /* ---- stage ---- */
@@ -986,19 +951,6 @@ const ticker = [
   }
 
   @media (max-width: 767px) {
-    .work__bar {
-      grid-template-columns: 1fr;
-    }
-
-    .work__bar p:not(.work__bar-title) {
-      display: none;
-    }
-
-    .work__bar-title {
-      border: 0;
-      justify-content: flex-start !important;
-    }
-
     .work__list {
       padding-inline: var(--space-inset-cell-mobile);
     }

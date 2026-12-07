@@ -11,16 +11,17 @@
 import { CONTACT } from '@/consts';
 import MascotLine from '@/components/MascotLine.astro';
 
-type Win = { id: string; title: string; x: number; y: number; w: number; primary?: boolean; minimised?: boolean };
+/** half: a short card that takes one of two columns in the stacked (mobile) list. */
+type Win = { id: string; title: string; x: number; y: number; w: number; primary?: boolean; minimised?: boolean; half?: boolean };
 const W = 1440;
 const wins: Win[] = [
   { id: 'email', title: 'email.me', x: 760, y: 132, w: 320, primary: true },
-  { id: 'rive', title: 'endah.rive', x: 1112, y: 96, w: 220 },
+  { id: 'rive', title: 'endah.rive', x: 1112, y: 96, w: 220, half: true },
   { id: 'book', title: 'book.cover', x: 456, y: 344, w: 260 },
-  { id: 'figma', title: 'figma.app', x: 120, y: 420, w: 280 },
-  { id: 'fact', title: 'fact.txt', x: 1056, y: 452, w: 280 },
-  { id: 'fact2', title: 'fact-02.txt', x: 768, y: 520, w: 240 },
-  { id: 'notes', title: 'notes.txt', x: 456, y: 96, w: 240, minimised: true },
+  { id: 'figma', title: 'figma.app', x: 120, y: 420, w: 280, half: true },
+  { id: 'fact', title: 'fact.txt', x: 1056, y: 452, w: 280, half: true },
+  { id: 'fact2', title: 'fact-02.txt', x: 768, y: 520, w: 240, half: true },
+  { id: 'notes', title: 'notes.txt', x: 456, y: 96, w: 240, minimised: true, half: true },
 ];
 const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 ---
@@ -37,7 +38,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     {
       wins.map((w, i) => (
         <article
-          class:list={['win', { 'win--primary': w.primary }]}
+          class:list={['win', { 'win--primary': w.primary, 'win--half': w.half }]}
           style={`--x: ${pct(w.x)}; --y: ${w.y}px; --w: ${w.w}px; z-index: ${i + 1}`}
           aria-label={w.title}
           data-win={w.id}
@@ -324,10 +325,12 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 </script>
 
 <style>
+  /* Pinned to the viewport bottom while the page sheet above slides off it — but only
+     where the whole section fits on screen (see the media query below). Taller than
+     the viewport (the stacked list on phones, short laptop screens) a sticky bottom
+     would keep its top, heading and first windows, hidden under the sheet for good. */
   .ct {
-    /* Pinned to the viewport bottom while the page sheet above slides off it. */
-    position: sticky;
-    bottom: 0;
+    position: relative;
     z-index: 0;
     display: grid;
     padding: 96px var(--space-gap-lg) 32px;
@@ -559,6 +562,47 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
   @media (max-width: 767px) {
     .ct {
       padding: 72px var(--space-inset-cell-mobile) 32px;
+    }
+  }
+
+  @media (min-width: 1024px) and (min-height: 900px) {
+    .ct {
+      position: sticky;
+      bottom: 0;
+    }
+  }
+
+  /* Phones: two columns, so the short text cards pair up and the list has rhythm;
+     email and the book cover keep the full width. dense backfills the gaps. */
+  @media (max-width: 767px) {
+    .ct__canvas {
+      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: row dense;
+      gap: var(--space-gap-sm);
+    }
+
+    .win {
+      grid-column: span 2;
+    }
+
+    .win--half {
+      grid-column: span 1;
+    }
+
+    .win--half .win__body {
+      padding: 12px;
+    }
+
+    .win--half .win__handle {
+      min-width: 0;
+      padding-inline: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .win--half .win__close {
+      width: 32px;
     }
   }
 

@@ -293,7 +293,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
         if (reroll && Math.random() < 0.35) seed[i] = (Math.random() * 3) | 0;
         // Intensity picks the glyph; the per-cell seed nudges it one step for the flicker.
         const k = Math.max(0, Math.min(RAMP.length - 1, Math.floor(v * RAMP.length) + seed[i] - 1));
-        ctx.globalAlpha = 0.55 + 0.45 * Math.min(1, v * 1.5);
+        ctx.globalAlpha = 0.3 + 0.35 * Math.min(1, v * 1.5); // soft: never full strength
         ctx.fillText(RAMP[k], (i % cols) * CW + CW / 2, ((i / cols) | 0) * CH + CH / 2 + 0.5);
       }
       ctx.globalAlpha = 1;

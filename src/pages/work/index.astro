@@ -64,7 +64,7 @@ const ticker = [
         data-keys
         tabindex="0"
         role="application"
-        aria-label="Project globe. Arrow keys move around, Enter focuses the project in the middle, Escape zooms out. Use Index or List view for a plain list."
+        aria-label="Project globe. Arrow keys move around, Enter focuses the project in the middle, Escape zooms out. List view steps through the projects one by one; Index lists them all."
       >
       </div>
 
@@ -109,7 +109,7 @@ const ticker = [
         aria-expanded="false"
         aria-controls="work-index">Index</button
       >
-      <button type="button" class="work__pill work__corner work__corner--r" data-view-toggle>List view</button>
+      <button type="button" class="work__pill work__corner work__corner--r" data-list-mode aria-pressed="false">List view</button>
 
       <nav id="work-index" class="work__index" data-index aria-label="Project index" hidden>
         {
@@ -211,6 +211,7 @@ const ticker = [
   let globe: Awaited<ReturnType<typeof import('@/lib/globe').createGlobe>> | null = null;
   let pendingFocus: number | null = null;
 
+  const listBtn = root.querySelector<HTMLButtonElement>('[data-list-mode]')!;
   const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
   async function startGlobe() {
@@ -249,7 +250,11 @@ const ticker = [
     }
   }
 
-  function showFocus(i: number | null, dir: 1 | -1 = 1) {
+  function showFocus(i: number | null, dir: 1 | -1 = 1, mode?: 'roll' | 'fly') {
+    // List view = focus mode whose steps fly the camera sideways between clusters.
+    const listing = i !== null && mode === 'fly';
+    listBtn.textContent = listing ? 'Globe view' : 'List view';
+    listBtn.setAttribute('aria-pressed', String(listing));
     focusPill.hidden = i === null;
     tagsPill.hidden = i === null;
     if (i === null) return;
@@ -294,6 +299,13 @@ const ticker = [
   root.querySelectorAll<HTMLButtonElement>('[data-view-toggle]').forEach((b) =>
     b.addEventListener('click', () => setView(root.dataset.view === 'globe' ? 'list' : 'globe')),
   );
+  listBtn.addEventListener('click', () => {
+    if (!globe) return;
+    if (globe.focused === null) globe.focusCenter('fly');
+    else if (globe.mode === 'fly') globe.focus(null);
+    else globe.setMode('fly');
+    keys.focus({ preventScroll: true });
+  });
   if (!hasWebGL) root.querySelectorAll<HTMLElement>('[data-needs-webgl]').forEach((b) => (b.hidden = true));
 
   root.querySelector('[data-close]')!.addEventListener('click', () => globe?.focus(null));

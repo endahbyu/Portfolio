@@ -38,7 +38,7 @@ interface Options {
   colors: GlobeColors;
   reducedMotion: boolean;
   /** dir is set when stepping between projects (1 = next/down, -1 = previous/up). */
-  onFocus: (index: number | null, dir?: 1 | -1) => void;
+  onFocus: (index: number | null, dir?: 1 | -1, mode?: StepMode) => void;
   onMove: (x: number, y: number) => void;
 }
 
@@ -282,6 +282,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 const wrap = (v: number, p: number) => ((((v + p / 2) % p) + p) % p) - p / 2;
 
 type AnimKind = 'in' | 'step' | 'out';
+export type StepMode = 'roll' | 'fly';
 /** Peak cushion strength per transition (1 = the attached slider's full bend). */
 const BEND: Record<AnimKind, number> = { in: 0.7, step: 1, out: 0.35 };
 
@@ -719,9 +720,16 @@ export function createGlobe(o: Options) {
     requestRender();
   }
 
-  function setFocus(project: number | null, dir?: 1 | -1) {
+  /** How focus mode steps between projects: 'roll' keeps the cluster in place and rolls
+      its content vertically; 'fly' sends the camera across to the next cluster
+      (the List view slider). Chosen when focus mode is entered. */
+  let stepMode: StepMode = 'roll';
+
+  function setFocus(project: number | null, dir?: 1 | -1, mode?: StepMode, fly = false) {
     const prevFocus = focus;
     focus = project;
+    if (mode) stepMode = mode;
+    else if (prevFocus === null) stepMode = 'roll';
     if (project === null) {
       uniforms.uFrom.value = -1;
       animateTo(off.x, off.y, 1, 0, 'out');
@@ -731,7 +739,16 @@ export function createGlobe(o: Options) {
     const stepping = prevFocus !== null && prevFocus !== project;
     const d: 1 | -1 = dir ?? (stepping && project < prevFocus ? -1 : 1);
     const t = nearest(project);
-    if (stepping) {
+    if (stepping && (fly || stepMode === 'fly')) {
+      // Fly step (List view): the camera travels to the next cluster, which starts out
+      // showing the project we left and wipes to its own content on the way.
+      uniforms.uFrom.value = prevFocus;
+      uniforms.uDir.value = d;
+      uniforms.uFromUv.value.forEach((v, i) => v.fromArray(atlasUv(prevFocus, i)));
+      uniforms.uFromLocal.value.forEach((v, i) => v.fromArray(localRect(project, i)));
+      uniforms.uFocus.value = project;
+      animateTo(t.x, t.y, 1, 1, 'step');
+    } else if (stepping) {
       // Vertical step (the slider): the cluster stays put. The view jumps to the next
       // project's copy by whole grid cells (so the grid looks identical), and that
       // cluster starts out looking like the one we left: previous layout + content.
@@ -748,7 +765,7 @@ export function createGlobe(o: Options) {
       uniforms.uFocus.value = project;
       animateTo(t.x, t.y, 1, 1, 'in');
     }
-    o.onFocus(project, stepping ? d : undefined);
+    o.onFocus(project, stepping ? d : undefined, stepMode);
   }
 
   function step(dir: 1 | -1) {
@@ -811,7 +828,7 @@ export function createGlobe(o: Options) {
     if (moved <= 4) {
       const rect = canvas.getBoundingClientRect();
       const p = hit(e.clientX - rect.left, e.clientY - rect.top);
-      if (p !== null && p !== focus) setFocus(p);
+      if (p !== null && p !== focus) setFocus(p, undefined, undefined, focus !== null);
       else if (p === null && focus !== null) setFocus(null);
     }
     canvas.style.cursor = 'grab';
@@ -922,10 +939,18 @@ export function createGlobe(o: Options) {
   requestRender();
 
   return {
-    focus: setFocus,
+    focus: (project: number | null, mode?: StepMode) => setFocus(project, undefined, mode),
     step,
     get focused() {
       return focus;
+    },
+    get mode() {
+      return stepMode;
+    },
+    /** Switch how steps behave without moving (e.g. List view while already focused). */
+    setMode(mode: StepMode) {
+      stepMode = mode;
+      if (focus !== null) o.onFocus(focus, undefined, mode);
     },
     /** Keyboard pan in browse mode. */
     nudge(dx: number, dy: number) {
@@ -933,9 +958,9 @@ export function createGlobe(o: Options) {
       requestRender();
     },
     /** Focus the project nearest the centre of the view. */
-    focusCenter() {
+    focusCenter(mode?: StepMode) {
       const p = hit(width / 2, height / 2);
-      if (p !== null) return setFocus(p);
+      if (p !== null) return setFocus(p, undefined, mode);
       let best = { p: 0, d: Infinity };
       for (const s of slots) {
         const dx = wrap(s.cx - off.x, PW);
@@ -943,7 +968,7 @@ export function createGlobe(o: Options) {
         const d = dx * dx + dy * dy;
         if (d < best.d) best = { p: s.project, d };
       }
-      setFocus(best.p);
+      setFocus(best.p, undefined, mode);
     },
     pause() {
       running = false;

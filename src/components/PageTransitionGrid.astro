@@ -45,10 +45,12 @@ const base = import.meta.env.BASE_URL;
     const guides = [...guidesBox.children];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const KEY = 'pt-grid';
-    // Closing: our --ease-in-out (soft enough to move as soon as the link is clicked).
-    // Opening: strong ease-out (bursts out of the crosshair, settles at the edges).
+    // Closing and opening share our --ease-in-out, so they read as one motion out and
+    // back (a strong ease-out on the opening jerked out of the crosshair, then crawled).
+    // The cover fade is a plain ease-out.
     const IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
     const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    const FONT_WAIT = 400; // ms at most: trace after web fonts settle the layout
     const CLOSE = 760; // ms, leave: edges -> crosshair
     const HOLD = 140; // ms, the new page holds the crosshair
     const OPEN = 840; // ms, enter: crosshair -> edges, showing the wireframe
@@ -73,11 +75,28 @@ const base = import.meta.env.BASE_URL;
       const shut = [`translateY(${cy}px)`, `translateY(${cy - H}px)`, `translateX(${cx}px)`, `translateX(${cx - W}px)`];
       return guides.map((_, k) => (closed ? shut[k] : 'none'));
     };
+    // The guides are only visible away from the viewport edges, where they would sit on
+    // top of the page's own edge lines (rulers, borders) and read as doubled.
     const run = (from, to, opts) => {
       const pf = [panelFrames(from), panelFrames(to)];
       const gf = [guideFrames(from), guideFrames(to)];
       panels.forEach((p, k) => p.animate([{ transform: pf[0][k] }, { transform: pf[1][k] }], opts));
-      guides.forEach((g, k) => g.animate([{ transform: gf[0][k] }, { transform: gf[1][k] }], opts));
+      guides.forEach((g, k) =>
+        g.animate(
+          to
+            ? [
+                { transform: gf[0][k], opacity: 0 },
+                { opacity: 1, offset: 0.25 },
+                { transform: gf[1][k], opacity: 1 },
+              ]
+            : [
+                { transform: gf[0][k], opacity: 1 },
+                { opacity: 1, offset: 0.35 },
+                { transform: gf[1][k], opacity: 0 },
+              ],
+          opts,
+        ),
+      );
     };
 
     // ---- the new page's wireframe ----
@@ -97,6 +116,11 @@ const base = import.meta.env.BASE_URL;
       );
       return !hit || el.contains(hit) || hit.contains(el);
     };
+
+    // Snap to device pixels so each traced line lands exactly on the page's own border
+    // (a line on a half pixel renders blurred beside the real one and reads as doubled).
+    const dpr = devicePixelRatio || 1;
+    const snap = (v) => Math.round(v * dpr) / dpr;
 
     const trace = () => {
       document.body.appendChild(probe);
@@ -127,7 +151,7 @@ const base = import.meta.env.BASE_URL;
           const key = `${vertical ? 'v' : 'h'}${Math.round(v)}:${Math.round(a)}:${Math.round(b)}`;
           if (seen.has(key) || !onTop(el, side, v, (a + b) / 2)) return;
           seen.add(key);
-          lines.push({ vertical, v, a, b, colour });
+          lines.push({ vertical, v: snap(v), a: snap(a), b: snap(b), colour });
         };
         edge('Left', r.left, y1, y2);
         edge('Right', r.right - 1, y1, y2);
@@ -138,7 +162,7 @@ const base = import.meta.env.BASE_URL;
           r.width * r.height < (W * H) / 4 &&
           onTop(el, 'Top', (y1 + y2) / 2, (x1 + x2) / 2)
         ) {
-          solids.push({ x1, y1, x2, y2 });
+          solids.push({ x1: snap(x1), y1: snap(y1), x2: snap(x2), y2: snap(y2) });
         }
       }
       lines.sort((p, q) => q.b - q.a - (p.b - p.a));
@@ -189,18 +213,25 @@ const base = import.meta.env.BASE_URL;
         draw(trace());
         root.style.removeProperty('pointer-events');
         guides.forEach((g) => g.style.removeProperty('transform'));
-        run(true, false, { duration: OPEN, delay: HOLD, easing: OUT, fill: 'both' });
+        run(true, false, { duration: OPEN, delay: HOLD, easing: IN_OUT, fill: 'both' });
+        // Cover and wireframe fade together: the traced lines sit exactly on the real
+        // borders, so the page simply takes over from them.
         const at = HOLD + OPEN * REVEAL_AT;
-        const fade = (el, delay) =>
-          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL, delay, easing: OUT, fill: 'both' });
-        fade(under, at);
-        fade(layer, at + REVEAL / 2);
-        fade(guidesBox, at);
-        setTimeout(finish, at + REVEAL * 1.5 + 30);
+        const fade = (el) =>
+          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL, delay: at, easing: OUT, fill: 'both' });
+        fade(under);
+        fade(layer);
+        setTimeout(finish, at + REVEAL + 40);
       };
-      // Trace once the DOM is parsed (layout is ready), before heavier page scripts.
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
-      else go();
+      // Trace once the DOM is parsed and web fonts have settled the layout (or after
+      // FONT_WAIT at most); the crosshair simply holds meanwhile.
+      const ready = () =>
+        Promise.race([
+          document.fonts ? document.fonts.ready : Promise.resolve(),
+          new Promise((r) => setTimeout(r, FONT_WAIT)),
+        ]).then(go);
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true });
+      else ready();
       setTimeout(finish, 3000);
     }
 

@@ -4,13 +4,13 @@
  * Cells: logo · Home · About · Work · UI Exploration · spacer · local time · Work with me.
  * "About" opens the About slide panel (see AboutPanel.astro) and is marked current while it is open.
  * The clock is a live digital clock (hh:mm:ss AM) in the visitor's own time zone, set in
- * Geist Pixel with Hours / Minutes / Seconds captions, centred in its cell. Each digit
+ * Geist Mono with Hours / Minutes / Seconds captions (compact, no captions, 960-1199px; hidden below),
+ * centred in its cell. Each digit
  * that changes rolls up (old one out the top, new one in from below, both fading at the
  * edges). Hidden without JS.
  */
 import { NAV, SITE } from '@/consts';
 import { stripBase, withBase } from '@/lib/url';
-import '@fontsource/geist-pixel/latin-400.css';
 import MascotLogo from './MascotLogo.astro';
 
 interface Props {
@@ -75,7 +75,10 @@ const isCurrent = (href: string) => {
     </span>
     <span class="site-header__tip" id="clock-tip" role="tooltip" data-clock-tip></span>
   </span>
-  <a class="site-header__cta" href={withBase('/#contact')}>Work with me</a>
+  <a class="site-header__cta" href={withBase('/#contact')}>
+    <span class="site-header__px" aria-hidden="true" data-nav-px></span>
+    <span class="site-header__cta-label">Work with me</span>
+  </a>
 </header>
 
 <script>
@@ -111,7 +114,10 @@ const isCurrent = (href: string) => {
       }),
     );
   };
-  const cells = [...document.querySelectorAll<HTMLElement>('[data-site-header] nav a')];
+  // Nav cells plus the CTA (same dissolve, in the brand orange).
+  const cells = [
+    ...document.querySelectorAll<HTMLElement>('[data-site-header] nav a, [data-site-header] .site-header__cta'),
+  ];
   const build = () => cells.forEach(fill);
   build();
   document.fonts?.ready.then(build);
@@ -136,7 +142,7 @@ const isCurrent = (href: string) => {
         i.style.transitionDelay = `${Math.round(near * OUT_SPREAD + Math.random() * OUT_JITTER)}ms`;
       }
       // The label turns back to muted when the squares under it have cleared.
-      const label = cell.querySelector<HTMLElement>('.site-header__label');
+      const label = cell.querySelector<HTMLElement>('.site-header__label, .site-header__cta-label');
       if (label) {
         const lr = label.getBoundingClientRect();
         const lx = lr.left - r.left + lr.width / 2;
@@ -146,7 +152,7 @@ const isCurrent = (href: string) => {
       delete cell.dataset.hot;
     });
     cell.addEventListener('pointerenter', () => {
-      const label = cell.querySelector<HTMLElement>('.site-header__label');
+      const label = cell.querySelector<HTMLElement>('.site-header__label, .site-header__cta-label');
       if (label) label.style.transitionDelay = '40ms';
     });
   }
@@ -403,10 +409,15 @@ const isCurrent = (href: string) => {
     }
   }
 
+  /* Type: the digits are the cell's content, so they step up one size from the 14px nav
+     labels (20px, --text-body-lg) without competing with page headings; captions and the
+     period drop to 12px mono caps, muted, so the numbers carry the weight. */
   .clock {
     display: flex;
     align-items: flex-start;
-    gap: 2px;
+    gap: 4px;
+    font-family: var(--font-geist-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   /* Equal-width units (as wide as the longest caption, MINUTES) so the colons sit evenly
@@ -416,20 +427,18 @@ const isCurrent = (href: string) => {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    width: 64px;
+    width: 3.5rem;
   }
 
   .clock__digits,
-  .clock__sep,
-  .clock__period {
-    font-family: var(--font-geist-pixel);
+  .clock__sep {
+    font-size: var(--text-body-lg);
     font-weight: 400;
     line-height: 1;
   }
 
   .clock__digits {
     display: flex;
-    font-size: 32px;
   }
 
   /* One digit wide; a taller-than-the-digit mask fades a rolling digit out at the top and
@@ -456,29 +465,66 @@ const isCurrent = (href: string) => {
     inset: 0.5em 0 auto;
   }
 
-  /* The pixel colon sits on the x-height; lift it to the middle of the digits. */
   .clock__sep {
-    font-size: 32px;
     color: var(--color-text-muted);
-    transform: translateY(-3px);
   }
 
   .clock__cap,
   .clock__period {
-    font-family: var(--font-geist-mono);
     font-size: var(--text-count);
+    font-weight: 400;
     line-height: 1;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
 
   .clock__period {
     margin-left: 2px;
-    font-family: var(--font-geist-pixel);
   }
 
+  /* Compact clock for medium screens: digits and period only, on one line. Below 960px
+     even this would push the nav into a scroll, so the clock hides there. */
+  @media (max-width: 959px) {
+    .site-header__clock {
+      display: none;
+    }
+  }
+
+  @media (min-width: 960px) and (max-width: 1199px) {
+    /* The spacer would shrink to a sliver here (two borders a few px apart), so the
+       clock cell takes the free space itself and stays centred in it. */
+    .site-header__spacer {
+      display: none;
+    }
+
+    .site-header__clock {
+      flex: 1;
+      padding-inline: 16px;
+    }
+
+    .clock {
+      align-items: center;
+      gap: 2px;
+    }
+
+    .clock__unit {
+      width: auto;
+    }
+
+    .clock__cap {
+      display: none;
+    }
+
+    .clock__period {
+      margin-left: 4px;
+    }
+  }
+
+  /* CTA: black cell; on hover the same pixel dissolve as the nav, in the brand orange,
+     with the text turning dark (white on --color-accent-brand is only 3.4:1). */
   .site-header__cta {
+    position: relative;
     display: flex;
     align-items: center;
     padding-inline: 16px;
@@ -486,6 +532,27 @@ const isCurrent = (href: string) => {
     color: var(--color-text-inverse);
     text-decoration: none;
     white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .site-header__cta-label {
+    position: relative;
+    z-index: 1;
+    transition: color 100ms ease 40ms;
+  }
+
+  .site-header__cta[data-hot] {
+    color: var(--color-text-default);
+  }
+
+  .site-header__cta[data-hot] .site-header__px :global(i) {
+    background-color: var(--color-accent-brand);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header__cta-label {
+      transition: none;
+    }
   }
 
   .site-header a:focus-visible {
@@ -496,14 +563,8 @@ const isCurrent = (href: string) => {
     outline-color: var(--color-text-inverse);
   }
 
-  /* The clock needs ~290px; below 1200px it would push the nav into a scroll, so it hides. */
-  @media (max-width: 1199px) {
-    .site-header__clock {
-      display: none;
-    }
-  }
-
   @media (max-width: 767px) {
+    .site-header__clock,
     .site-header__cta {
       display: none;
     }

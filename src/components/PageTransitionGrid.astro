@@ -45,15 +45,15 @@ const base = import.meta.env.BASE_URL;
     const guides = [...guidesBox.children];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const KEY = 'pt-grid';
-    // Closing: strong ease-in-out (slow start, the lines rush into the centre).
+    // Closing: our --ease-in-out (soft enough to move as soon as the link is clicked).
     // Opening: strong ease-out (bursts out of the crosshair, settles at the edges).
-    const IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+    const IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
     const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-    const CLOSE = 560; // ms, leave: edges -> crosshair
-    const HOLD = 60; // ms, the new page holds the crosshair
-    const OPEN = 620; // ms, enter: crosshair -> edges, showing the wireframe
-    const REVEAL = 360; // ms, cover fades and the real page takes over
-    const REVEAL_AT = 0.55; // start the reveal this far into the opening
+    const CLOSE = 760; // ms, leave: edges -> crosshair
+    const HOLD = 140; // ms, the new page holds the crosshair
+    const OPEN = 840; // ms, enter: crosshair -> edges, showing the wireframe
+    const REVEAL = 440; // ms, cover fades and the real page takes over
+    const REVEAL_AT = 0.6; // start the reveal this far into the opening
     const MAX_LINES = 240;
     const MAX_SOLIDS = 16;
 

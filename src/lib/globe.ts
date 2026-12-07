@@ -71,7 +71,7 @@ const RADIUS_X = 16000;
 const RADIUS_X_FAR = 1100;
 /** Meridian convergence: latitude (rad) under the camera, pole beyond the horizon.
     Kept mild so far rows are not crowded with clusters. */
-const LAT0 = 0.4;
+const LAT0 = 0.5;
 /** Forward angles (rad) over which the sideways radius tightens: rows before RHO_A0 stay flat. */
 const RHO_A0 = 0.38;
 const RHO_A1 = 0.9;
@@ -80,7 +80,7 @@ const HCOPIES = 3;
 /** Wheel / keyboard speed: world units per CSS pixel. */
 const WORLD_PER_PX = 1.6;
 /** Endless drift speed (world units per 60 fps frame). */
-const DRIFT_SPEED = 0.45;
+const DRIFT_SPEED = 2.2;
 const FOV = 48;
 /** Browse pose, relative to the surface point under the view (top of the curve):
     camera height, z offset, pitch in degrees. Tuned so the horizon sits near the top. */
@@ -105,6 +105,14 @@ const SPHERE = /* glsl */ `
   // Sideways radius: nearly flat close by, tight near the horizon (cone silhouette).
   float rho(float a) {
     return mix(uRx, uRxFar, smoothstep(RHO_A0, RHO_A1, a));
+  }
+  // Cone-shaped vignette in screen space: near the bottom only the extreme edges fade,
+  // towards the horizon the visible band narrows, so the globe reads as a cone (Griflan).
+  float coneFade(vec4 clip) {
+    vec2 n = clip.xy / clip.w;
+    float t = clamp((n.y + 1.0) * 0.5, 0.0, 1.0);
+    float halfW = mix(1.2, 0.5, t * t);
+    return 1.0 - smoothstep(halfW * 0.62, halfW, abs(n.x));
   }
   // Angle round the row's circle.
   float phiOf(vec2 p) {
@@ -156,8 +164,7 @@ const TILE_VERT = /* glsl */ `
     vUv = mix(iUv.xy, iUv.zw, uv);
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
     // Clusters dissolve towards the left/right edges of the view, as on Griflan.
-    float ex = abs(gl_Position.x / gl_Position.w);
-    vAlpha *= mix(1.0 - smoothstep(0.7, 1.08, ex), 1.0, uFocusMix);
+    vAlpha *= mix(coneFade(gl_Position), 1.0, uFocusMix);
   }
 `;
 
@@ -173,6 +180,7 @@ const TILE_FRAG = /* glsl */ `
 
 const GRID_VERT = /* glsl */ `
   uniform vec2 uOffset;
+  uniform float uFocusMix;
   varying vec2 vWorld;
   varying float vFade;
   ${SPHERE}
@@ -182,6 +190,8 @@ const GRID_VERT = /* glsl */ `
     vWorld = p + uOffset;
     vFade = smoothstep(0.0, 0.35, facing(p, s)) * (1.0 - smoothstep(0.95, 1.4, abs(phiOf(p))));
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
+    // Grid follows the cone vignette too, but never vanishes completely.
+    vFade *= mix(mix(0.2, 1.0, coneFade(gl_Position)), 1.0, uFocusMix);
   }
 `;
 

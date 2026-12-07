@@ -64,7 +64,7 @@ const RADIUS_X = 16000;
 /** Latitude (rad) of the point under the camera on a globe whose pole lies beyond the
     horizon. Columns follow meridians, so they converge towards the pole: far rows pull
     in towards the middle and the globe narrows like a cone (Griflan). 0 = no cone. */
-const LAT0 = 0.42;
+const LAT0 = 0.6;
 /** The wall repeats sideways too, so the narrowed far rows never reveal the wrap seam. */
 const HCOPIES = 3;
 /** Wheel / keyboard speed: world units per CSS pixel. */

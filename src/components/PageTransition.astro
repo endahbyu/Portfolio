@@ -2,7 +2,7 @@
 /**
  * Page transition: block reveal (after the "block-reveal-page-transition" reference,
  * rebuilt without GSAP/React). The viewport is tiled with module-sized squares
- * (--size-module: 120px desktop, 60px mobile), mostly black with a mid-orange accent.
+ * (--size-module: 120px desktop, 60px mobile), mostly black with yellow/orange accents.
  * On an internal link click the squares pop in at random (~0.3s), the browser navigates (full page
  * load, no client router), and the next page starts covered and pops them out again.
  *
@@ -23,10 +23,11 @@ const base = import.meta.env.BASE_URL;
     const root = document.querySelector('[data-pt]');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const KEY = 'pt-cover';
-    // Mostly our black; roughly 1 block in 16 is the mid orange accent.
+    // Mostly our black; roughly 1 block in 10 is an accent from the block palette
+    // (yellow, mid orange, deep orange).
     const BASE = 'var(--color-bg-inverse)';
-    const ACCENT = 'var(--color-block-2)';
-    const ACCENT_RATIO = 0.06;
+    const ACCENTS = ['var(--color-block-1)', 'var(--color-block-2)', 'var(--color-block-3)'];
+    const ACCENT_RATIO = 0.1;
     const STAGGER = 300; // ms spread across all blocks (reference used 0.5s; faster on request)
     const HOLD = 150; // ms the new page stays covered before uncovering (reference: 0.3s)
     let blocks = [];
@@ -50,7 +51,7 @@ const base = import.meta.env.BASE_URL;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const b = document.createElement('i');
-          b.style.cssText = `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;background:${pick() < ACCENT_RATIO ? ACCENT : BASE};opacity:${covered ? 1 : 0}`;
+          b.style.cssText = `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;background:${pick() < ACCENT_RATIO ? ACCENTS[Math.floor(pick() * ACCENTS.length)] : BASE};opacity:${covered ? 1 : 0}`;
           root.appendChild(b);
           blocks.push(b);
         }

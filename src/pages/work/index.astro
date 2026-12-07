@@ -255,8 +255,30 @@ const ticker = [
     if (i === null) return;
     const p = projects[i];
     select.value = String(i);
-    selectLabel.textContent = p.title;
+    rollTitle(p.title);
     tagsPill.textContent = [p.label, ...p.tags].join(' · ');
+  }
+
+  /** Project name in the pill: the old title rolls up out of its mask while the new one
+      rises in from below, landing with the tile wipe (ref. the attached slider). */
+  function rollTitle(text: string) {
+    const current = selectLabel.querySelector<HTMLElement>('[data-roll]:not([data-leaving])');
+    if (current?.textContent === text) return;
+    const next = document.createElement('span');
+    next.dataset.roll = '';
+    next.textContent = text;
+    selectLabel.append(next);
+    if (!current || reduced) {
+      selectLabel.querySelectorAll('[data-roll]').forEach((el) => el !== next && el.remove());
+      return;
+    }
+    current.dataset.leaving = '';
+    const timing = { duration: 620, delay: 180, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'both' as const };
+    current.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], timing).finished.then(
+      () => current.remove(),
+      () => current.remove(),
+    );
+    next.animate([{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], timing);
   }
 
   function setView(view: 'globe' | 'list') {
@@ -492,6 +514,19 @@ const ticker = [
     position: relative;
     min-width: 220px;
     justify-content: space-between;
+  }
+
+  /* Mask for the rolling project title. */
+  .work__select [data-select-label] {
+    position: relative;
+    display: grid;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .work__select [data-select-label] > :global([data-roll]) {
+    grid-area: 1 / 1;
+    white-space: nowrap;
   }
 
   .work__select select {

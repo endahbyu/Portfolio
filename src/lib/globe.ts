@@ -119,6 +119,12 @@ const SPHERE = /* glsl */ `
     float a = p.y / uR;
     return p.x * kx(a) / rho(a);
   }
+  // Outward surface normal (towards the sky) at plane point p.
+  vec3 surfNormal(vec2 p) {
+    float a = p.y / uR;
+    float b = phiOf(p);
+    return vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a));
+  }
   // Globe surface with its top at the origin: x bends down sideways (radius uRx),
   // then everything rolls forward over radius uR. Equal radii = a true sphere.
   vec3 sphere(vec2 p) {
@@ -142,11 +148,20 @@ const TILE_VERT = /* glsl */ `
   attribute vec2 iSize;
   attribute vec4 iUv;
   attribute float iProject;
+  attribute float iTile;
+  attribute vec4 iLocal;
   uniform vec2 uOffset;
   uniform vec2 uPeriod;
   uniform float uFocus;
   uniform float uFocusMix;
+  uniform float uBend;
+  uniform float uFrom;
+  uniform vec4 uFromUv[6];
   varying vec2 vUv;
+  varying vec2 vLocal;
+  varying vec4 vOwn;
+  varying vec4 vFrom;
+  varying float vWipe;
   varying float vAlpha;
   ${SPHERE}
   void main() {
@@ -162,6 +177,15 @@ const TILE_VERT = /* glsl */ `
     float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
     vAlpha = fade * mix(1.0, mix(0.1, 1.0, isFocus), uFocusMix);
     vUv = mix(iUv.xy, iUv.zw, uv);
+    vLocal = uv;
+    vOwn = iUv;
+    vFrom = uFromUv[int(iTile + 0.5)];
+    vWipe = isFocus * step(0.0, uFrom);
+    // Pillow bend while the focused cluster is in motion: the whole cluster bulges
+    // towards the camera, strongest in its middle (one continuous cushion across tiles).
+    vec2 cu = iLocal.xy + uv * iLocal.zw;
+    float cushion = sin(cu.y * 3.14159) * 0.5 + sin(cu.x * 3.14159) * 0.2;
+    s += surfNormal(p) * cushion * uBend * isFocus * ${(CLUSTER_W * 0.12).toFixed(1)};
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
     // Clusters dissolve towards the left/right edges of the view, as on Griflan.
     vAlpha *= mix(coneFade(gl_Position), 1.0, uFocusMix);
@@ -170,10 +194,25 @@ const TILE_VERT = /* glsl */ `
 
 const TILE_FRAG = /* glsl */ `
   uniform sampler2D uAtlas;
+  uniform float uWipe;
   varying vec2 vUv;
+  varying vec2 vLocal;
+  varying vec4 vOwn;
+  varying vec4 vFrom;
+  varying float vWipe;
   varying float vAlpha;
   void main() {
-    vec3 c = texture2D(uAtlas, vUv).rgb;
+    vec2 uv = vUv;
+    // Project step: the previous project's tile rolls up and out while the new one
+    // rolls in from below (a vertical wipe through each tile).
+    if (vWipe > 0.5 && uWipe < 1.0) {
+      if (vLocal.y < uWipe) {
+        uv = mix(vOwn.xy, vOwn.zw, vec2(vLocal.x, mod(vLocal.y + 1.0 - uWipe, 1.0)));
+      } else {
+        uv = mix(vFrom.xy, vFrom.zw, vec2(vLocal.x, mod(vLocal.y - uWipe, 1.0)));
+      }
+    }
+    vec3 c = texture2D(uAtlas, uv).rgb;
     gl_FragColor = vec4(c, vAlpha);
   }
 `;
@@ -224,6 +263,10 @@ const rho = (a: number) => {
 };
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const wrap = (v: number, p: number) => ((((v + p / 2) % p) + p) % p) - p / 2;
+
+type AnimKind = 'in' | 'step' | 'out';
+/** Peak cushion strength per transition (1 = the attached slider's full bend). */
+const BEND: Record<AnimKind, number> = { in: 0.7, step: 1, out: 0.35 };
 
 interface Slot {
   project: number;
@@ -415,6 +458,12 @@ export function createGlobe(o: Options) {
     requestRender();
   });
 
+  /** Atlas rect of a project's tile as [u0, v0, u1, v1]. */
+  const atlasUv = (p: number, t: number) => {
+    const r = tileRect(p, t);
+    return [r.x / atlas.width, 1 - (r.y + r.h) / atlas.height, (r.x + r.w) / atlas.width, 1 - r.y / atlas.height];
+  };
+
   // ---- tiles (one instanced mesh) ----
   const count = slots.length * 6;
   const geo = new THREE.InstancedBufferGeometry();
@@ -426,6 +475,8 @@ export function createGlobe(o: Options) {
   const aSize = new Float32Array(count * 2);
   const aUv = new Float32Array(count * 4);
   const aProject = new Float32Array(count);
+  const aTile = new Float32Array(count);
+  const aLocal = new Float32Array(count * 4);
   let k = 0;
   for (const s of slots) {
     const pat = PATTERNS[s.project % PATTERNS.length];
@@ -435,19 +486,15 @@ export function createGlobe(o: Options) {
       pat[row].forEach((units, col) => {
         const w = units * GRID_X;
         const t = row * 3 + col;
-        const r = tileRect(s.project, t);
         aCenter.set([x + w / 2, y], k * 2);
         aSize.set([w - GAP, TILE_H - GAP], k * 2);
-        aUv.set(
-          [
-            r.x / atlas.width,
-            1 - (r.y + r.h) / atlas.height,
-            (r.x + r.w) / atlas.width,
-            1 - r.y / atlas.height,
-          ],
+        aUv.set(atlasUv(s.project, t), k * 4);
+        aProject[k] = s.project;
+        aTile[k] = t;
+        aLocal.set(
+          [(x - (s.cx - CLUSTER_W / 2)) / CLUSTER_W, row === 0 ? 0.5 : 0, w / CLUSTER_W, 0.5],
           k * 4,
         );
-        aProject[k] = s.project;
         x += w;
         k++;
       });
@@ -457,6 +504,8 @@ export function createGlobe(o: Options) {
   geo.setAttribute('iSize', new THREE.InstancedBufferAttribute(aSize, 2));
   geo.setAttribute('iUv', new THREE.InstancedBufferAttribute(aUv, 4));
   geo.setAttribute('iProject', new THREE.InstancedBufferAttribute(aProject, 1));
+  geo.setAttribute('iTile', new THREE.InstancedBufferAttribute(aTile, 1));
+  geo.setAttribute('iLocal', new THREE.InstancedBufferAttribute(aLocal, 4));
   geo.instanceCount = count;
 
   const uniforms = {
@@ -469,6 +518,10 @@ export function createGlobe(o: Options) {
     uPeriod: { value: new THREE.Vector2(PW, PH) },
     uFocus: { value: -1 },
     uFocusMix: { value: 0 },
+    uBend: { value: 0 },
+    uWipe: { value: 1 },
+    uFrom: { value: -1 },
+    uFromUv: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
     uAtlas: { value: texture },
   };
   const tileMat = new THREE.ShaderMaterial({
@@ -521,6 +574,7 @@ export function createGlobe(o: Options) {
     to: { x: number; y: number; z: number; m: number };
     t0: number;
     dur: number;
+    kind: AnimKind;
   } = null;
   let raf = 0;
   let running = true;
@@ -624,26 +678,36 @@ export function createGlobe(o: Options) {
     return best;
   }
 
-  function animateTo(x: number, y: number, z: number, m: number) {
-    const dur = o.reducedMotion ? 0 : 950;
+  function animateTo(x: number, y: number, z: number, m: number, kind: AnimKind) {
+    const dur = o.reducedMotion ? 0 : kind === 'step' ? 1050 : 950;
     anim = {
       from: { x: off.x, y: off.y, z: zoom, m: uniforms.uFocusMix.value },
       to: { x, y, z, m },
       t0: performance.now(),
       dur,
+      kind,
     };
     vel.set(0, 0);
     requestRender();
   }
 
   function setFocus(project: number | null) {
+    const prevFocus = focus;
     focus = project;
     if (project === null) {
-      animateTo(off.x, off.y, 1, 0);
+      uniforms.uFrom.value = -1;
+      animateTo(off.x, off.y, 1, 0, 'out');
     } else {
+      // Stepping between projects: the arriving cluster starts out showing the
+      // project we are leaving, then wipes to its own content while the camera travels.
+      const stepping = prevFocus !== null && prevFocus !== project;
+      uniforms.uFrom.value = stepping ? prevFocus : -1;
+      if (stepping) {
+        uniforms.uFromUv.value.forEach((v, t) => v.fromArray(atlasUv(prevFocus, t)));
+      }
       uniforms.uFocus.value = project;
       const t = nearest(project);
-      animateTo(t.x, t.y, 1, 1);
+      animateTo(t.x, t.y, 1, 1, stepping ? 'step' : 'in');
     }
     o.onFocus(project);
   }
@@ -725,7 +789,7 @@ export function createGlobe(o: Options) {
       if (Math.abs(wheelAcc) > 40) {
         step(wheelAcc > 0 ? 1 : -1);
         wheelAcc = 0;
-        wheelLock = performance.now() + (o.reducedMotion ? 300 : 900);
+        wheelLock = performance.now() + (o.reducedMotion ? 300 : 1050); // let each wipe land
       }
       return;
     }
@@ -769,8 +833,15 @@ export function createGlobe(o: Options) {
       // Zoom eases in log space so the fly-in feels even.
       zoom = Math.exp(Math.log(anim.from.z) + (Math.log(anim.to.z) - Math.log(anim.from.z)) * e);
       uniforms.uFocusMix.value = anim.from.m + (anim.to.m - anim.from.m) * e;
+      // Cushion swells mid-flight and settles flat on landing; the wipe trails the
+      // camera slightly so the old content is seen leaving before the new arrives.
+      uniforms.uBend.value = Math.sin(Math.PI * t) * BEND[anim.kind];
+      uniforms.uWipe.value = anim.kind === 'step' ? ease(Math.min(1, Math.max(0, (t - 0.12) / 0.78))) : 1;
       if (t >= 1) {
         anim = null;
+        uniforms.uBend.value = 0;
+        uniforms.uWipe.value = 1;
+        uniforms.uFrom.value = -1;
         if (focus === null) uniforms.uFocus.value = -1;
       }
       active = true;

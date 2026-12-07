@@ -12,13 +12,13 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
-  /** Render the About slide panel on this page (Home and /about/). */
+  /** @deprecated The About panel now renders on every page; kept so old call sites still type-check. */
   withAbout?: boolean;
   /** Render with the About panel already open (the /about/ route). */
   aboutOpen?: boolean;
 }
 
-const { title, description = SITE.description, image, withAbout = false, aboutOpen = false } = Astro.props;
+const { title, description = SITE.description, image, aboutOpen = false } = Astro.props;
 const pageTitle = title ? `${title} — ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site) : undefined;
@@ -49,7 +49,7 @@ const ogImage = image ? new URL(image, Astro.site) : undefined;
   <body id="top">
     <a class="visually-hidden" href="#main">Skip to content</a>
     <Header aboutOpen={aboutOpen} />
-    {withAbout && <AboutPanel open={aboutOpen} />}
+    <AboutPanel open={aboutOpen} />
     <main id="main">
       <slot />
     </main>

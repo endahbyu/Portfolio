@@ -2,7 +2,9 @@
 /**
  * About slide panel (Figma: "About panel — open"). Slides in from the left under the
  * sticky header; the header stays visible with About marked current. URL becomes /about/.
- * Close: Esc, click outside, About again, or Home. Focus returns to the About link.
+ * Rendered on every page, so About opens in place wherever you are (e.g. over Work).
+ * Close: Esc, click outside, About again, or Home (on Home). Focus returns to the About link,
+ * the URL returns to the page you came from, and that page's nav item is current again.
  * No scrim: the panel is separated by a border/strong line only. Mobile: full width.
  */
 import { CONTACT } from '@/consts';
@@ -84,15 +86,24 @@ const services = [
     const aboutUrl = withBase('/about/');
     const homeUrl = withBase('/');
     const onAboutRoute = () => stripBase(location.pathname) === '/about/';
+    // Which page the panel sits on (decided at load: /about/ is Home with the panel open).
+    const isHomePage = ['/', '/about/'].includes(stripBase(location.pathname));
+    const onHome = () => isHomePage;
     let pushed = false;
     let returnFocus: HTMLElement | null = null;
+
+    // Nav items that are current on this page (e.g. Work), restored when the panel closes.
+    const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-site-header] nav a')];
+    const pageCurrent = navLinks.filter((a) => a.getAttribute('aria-current') === 'page' && !toggles.includes(a));
 
     const setNav = (open: boolean) => {
       toggles.forEach((t) => {
         t.setAttribute('aria-expanded', String(open));
         open ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current');
       });
-      homeLinks.forEach((h) => (open ? h.removeAttribute('aria-current') : h.setAttribute('aria-current', 'page')));
+      if (open) navLinks.forEach((a) => !toggles.includes(a) && a.removeAttribute('aria-current'));
+      else if (pageCurrent.length) pageCurrent.forEach((a) => a.setAttribute('aria-current', 'page'));
+      else if (onHome()) homeLinks.forEach((h) => h.setAttribute('aria-current', 'page'));
     };
 
     const isOpen = () => panel.hasAttribute('data-open');
@@ -131,9 +142,10 @@ const services = [
       }),
     );
 
+    // On Home, "Home" just closes the panel; elsewhere it navigates home as usual.
     homeLinks.forEach((h) =>
       h.addEventListener('click', (e) => {
-        if (!isOpen()) return;
+        if (!isOpen() || !onHome()) return;
         e.preventDefault();
         close();
       }),

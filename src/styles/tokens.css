@@ -99,6 +99,7 @@
   /* Contact canvas (Paper-style): grid, window chrome */
   --color-canvas-grid: var(--orange-25);
   --color-canvas-window: var(--orange-75);
+  --color-canvas-trail: var(--orange-75); /* ASCII wake on the Contact paper */
   --color-guide: var(--orange-25);
   --color-guide-label: var(--orange-75);
 
@@ -116,6 +117,10 @@
   --text-eyebrow: 0.875rem; /* 14, lh 20, mono uppercase */
   --text-count: 0.75rem;
   --text-micro: 0.625rem; /* 10px, mono caps index labels (clock captions) */
+  /* buttons and nav labels: one look everywhere (Geist Mono caps, like the header nav) */
+  --font-button: var(--font-geist-mono);
+  --text-button: var(--text-eyebrow); /* 14, lh 20 */
+  --tracking-button: 0.04em;
   --size-header: 77px; /* 76px cells (as on heronaiapp.com) + 1px border */
 
   /* semantic space & size */

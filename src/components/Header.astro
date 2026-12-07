@@ -1,7 +1,7 @@
 ---
 /**
  * Sticky site header (Figma: Home › Navbar).
- * Cells: logo · Home · About · Work · UI Exploration · spacer · local time · Work with me.
+ * Cells: logo · Home · About me · Work · UI Exploration · spacer · local time · Work with me.
  * "About" opens the About slide panel (see AboutPanel.astro) and is marked current while it is open.
  * The clock is a live digital clock (hh:mm:ss AM) in the visitor's own time zone, set in
  * Geist Mono with Hours / Minutes / Seconds captions (compact, no captions, 960-1199px; hidden below),
@@ -231,6 +231,8 @@ const isCurrent = (href: string) => {
   }
 
   .site-header__logo {
+    position: relative;
+    z-index: 1; /* hands sit over the header's bottom line */
     display: block;
     flex-shrink: 0;
     line-height: 0;
@@ -269,11 +271,11 @@ const isCurrent = (href: string) => {
     position: relative;
     z-index: 1;
     display: block;
-    font-family: var(--font-geist-mono);
-    font-size: var(--text-eyebrow);
+    font-family: var(--font-button);
+    font-size: var(--text-button);
     font-weight: 400;
     line-height: 20px;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--tracking-button);
     text-transform: uppercase;
     transition: color 100ms ease 40ms;
   }
@@ -544,6 +546,12 @@ const isCurrent = (href: string) => {
   .site-header__cta-label {
     position: relative;
     z-index: 1;
+    font-family: var(--font-button);
+    font-size: var(--text-button);
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: var(--tracking-button);
+    text-transform: uppercase;
     transition: color 100ms ease 40ms;
   }
 

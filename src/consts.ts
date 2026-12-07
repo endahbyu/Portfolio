@@ -10,7 +10,7 @@ export const SITE = {
 // `about` opens the About slide panel (URL /about/) instead of a separate page.
 export const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/about/', label: 'About', panel: true },
+  { href: '/about/', label: 'About me', panel: true },
   { href: '/work/', label: 'Work' },
   { href: '/#ui-exploration', label: 'UI Exploration' },
 ] as const;

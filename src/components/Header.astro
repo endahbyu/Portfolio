@@ -124,12 +124,18 @@ const isCurrent = (href: string) => {
     border-right: 1px solid var(--color-border-default);
     text-decoration: none;
     white-space: nowrap;
-    transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
+    color: var(--color-text-muted);
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-out),
+      color var(--motion-duration-fast) var(--motion-ease-out);
   }
 
+  /* Muted by default; the current page (and hover) switches to the default text colour
+     so the active item stands out. */
   .site-header__nav a:hover,
   .site-header__nav a[aria-current='page'] {
     background: var(--color-bg-subtle);
+    color: var(--color-text-default);
   }
 
   .site-header__spacer {

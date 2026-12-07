@@ -141,7 +141,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 
 - **Spacing mikro:** kelipatan **4px**. Nilai yang sering dipakai: 16, 24, 40, 80, 120, 160.
 - **Padding section:** 160px (section besar) atau 80px.
-- **Navbar:** tinggi 64px, font 16px, border bawah 1px, divider 1px di antara item.
+- **Navbar:** tinggi 64px, font 16px; teks link `--color-text-muted`, item aktif (dan hover) `--color-text-default` + latar `--color-bg-subtle`, border bawah 1px, divider 1px di antara item.
 
 **Grid yang terlihat** (persis Mistral, tidak ada pola grid di seluruh background):
 - **Hairline solid 1px** warna `--color-border-default` di batas kolom dan sel.

@@ -23,6 +23,7 @@ const services = [
 ];
 ---
 
+<div class="about-scrim" data-about-scrim data-open={open ? '' : undefined} aria-hidden="true"></div>
 <aside
   id="about-panel"
   class="about"
@@ -107,12 +108,27 @@ const services = [
     };
 
     const isOpen = () => panel.hasAttribute('data-open');
+    const scrim = document.querySelector<HTMLElement>('[data-about-scrim]');
+    const setScrim = (on: boolean) => scrim?.toggleAttribute('data-open', on);
+
+    // The panel's right border lands on the nav's last divider (right edge of the last
+    // nav link), so the panel reads as a column of the header grid.
+    const lastNavLink = navLinks[navLinks.length - 1];
+    const fitWidth = () => {
+      const right = lastNavLink?.getBoundingClientRect().right ?? 0;
+      if (right > 0) panel.style.setProperty('--about-w', `${Math.round(right)}px`);
+    };
+    fitWidth();
+    window.addEventListener('resize', fitWidth);
+    document.fonts?.ready.then(fitWidth);
 
     function open(fromHistory = false) {
       if (isOpen()) return;
       returnFocus = document.activeElement as HTMLElement | null;
       panel!.inert = false;
+      fitWidth();
       panel!.setAttribute('data-open', '');
+      setScrim(true);
       panel!.scrollTop = 0;
       setNav(true);
       if (!fromHistory && !onAboutRoute()) {
@@ -125,6 +141,7 @@ const services = [
     function close(fromHistory = false) {
       if (!isOpen()) return;
       panel!.removeAttribute('data-open');
+      setScrim(false);
       panel!.inert = true;
       setNav(false);
       if (!fromHistory && onAboutRoute()) {
@@ -176,7 +193,7 @@ const services = [
     bottom: 0;
     left: 0;
     z-index: 40;
-    width: min(480px, 100vw);
+    width: min(var(--about-w, 480px), 100vw);
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-bg-default);
@@ -192,6 +209,25 @@ const services = [
     transform: none;
     visibility: visible;
     transition: transform 360ms var(--motion-ease-out);
+  }
+
+  /* Dims the page behind the open panel so attention sits on it; the header stays clear. */
+  .about-scrim {
+    position: fixed;
+    inset: var(--size-header) 0 0;
+    z-index: 39;
+    background: color-mix(in srgb, var(--color-bg-inverse) 28%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 360ms var(--motion-ease-out),
+      visibility 0s linear 360ms;
+  }
+
+  .about-scrim[data-open] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 360ms var(--motion-ease-out);
   }
 
   .about__inner {
@@ -255,7 +291,9 @@ const services = [
 
   @media (prefers-reduced-motion: reduce) {
     .about,
-    .about[data-open] {
+    .about[data-open],
+    .about-scrim,
+    .about-scrim[data-open] {
       transition: none;
     }
   }

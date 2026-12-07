@@ -249,19 +249,19 @@ const ticker = [
     }
   }
 
-  function showFocus(i: number | null) {
+  function showFocus(i: number | null, dir: 1 | -1 = 1) {
     focusPill.hidden = i === null;
     tagsPill.hidden = i === null;
     if (i === null) return;
     const p = projects[i];
     select.value = String(i);
-    rollTitle(p.title);
+    rollTitle(p.title, dir);
     tagsPill.textContent = [p.label, ...p.tags].join(' · ');
   }
 
   /** Project name in the pill: the old title rolls up out of its mask while the new one
-      rises in from below, landing with the tile wipe (ref. the attached slider). */
-  function rollTitle(text: string) {
+      rises in from below (reversed when stepping back), landing with the tile wipe (ref. the attached slider). */
+  function rollTitle(text: string, dir: 1 | -1 = 1) {
     const current = selectLabel.querySelector<HTMLElement>('[data-roll]:not([data-leaving])');
     if (current?.textContent === text) return;
     const next = document.createElement('span');
@@ -274,11 +274,11 @@ const ticker = [
     }
     current.dataset.leaving = '';
     const timing = { duration: 620, delay: 180, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'both' as const };
-    current.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], timing).finished.then(
+    current.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-110 * dir}%)` }], timing).finished.then(
       () => current.remove(),
       () => current.remove(),
     );
-    next.animate([{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], timing);
+    next.animate([{ transform: `translateY(${110 * dir}%)` }, { transform: 'translateY(0)' }], timing);
   }
 
   function setView(view: 'globe' | 'list') {

@@ -37,7 +37,8 @@ interface Options {
   projects: GlobeProject[];
   colors: GlobeColors;
   reducedMotion: boolean;
-  onFocus: (index: number | null) => void;
+  /** dir is set when stepping between projects (1 = next/down, -1 = previous/up). */
+  onFocus: (index: number | null, dir?: 1 | -1) => void;
   onMove: (x: number, y: number) => void;
 }
 
@@ -157,6 +158,8 @@ const TILE_VERT = /* glsl */ `
   uniform float uBend;
   uniform float uFrom;
   uniform vec4 uFromUv[6];
+  uniform vec4 uFromLocal[6];
+  uniform float uMorph;
   varying vec2 vUv;
   varying vec2 vLocal;
   varying vec4 vOwn;
@@ -167,23 +170,32 @@ const TILE_VERT = /* glsl */ `
   void main() {
     vec2 c = iCenter - uOffset;
     c = mod(c + 0.5 * uPeriod, uPeriod) - 0.5 * uPeriod;
-    vec2 p = c + position.xy * iSize;
+    float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
+    float isStep = isFocus * step(0.0, uFrom);
+    // Tile rect inside its cluster (0..1). While stepping, the focused cluster morphs
+    // from the previous project's layout to its own, so the cluster never moves.
+    vec4 rect = mix(iLocal, mix(uFromLocal[int(iTile + 0.5)], iLocal, uMorph), isStep);
+    vec2 clusterSize = vec2(${CLUSTER_W.toFixed(1)}, ${CLUSTER_H.toFixed(1)});
+    vec2 cc = c - (iLocal.xy + iLocal.zw * 0.5 - 0.5) * clusterSize;
+    vec2 size = mix(iSize, rect.zw * clusterSize - ${GAP.toFixed(1)}, isStep);
+    vec2 p = cc + (rect.xy + rect.zw * 0.5 - 0.5) * clusterSize + position.xy * size;
+    // Slight scale pulse with the cushion (the slider grows ~6% at full intensity).
+    p = cc + (p - cc) * (1.0 + 0.06 * uBend * isFocus);
     vec3 s = sphere(p);
     // Fade towards the horizon / sides (Griflan: far rows dissolve into the background),
     // and hide the wrap-around seam half a period away.
     float fade = smoothstep(0.0, 0.14, facing(p, s));
     fade *= 1.0 - smoothstep(0.36 * uPeriod.x, 0.47 * uPeriod.x, abs(c.x));
     fade *= 1.0 - smoothstep(0.95, 1.4, abs(phiOf(p)));
-    float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
     vAlpha = fade * mix(1.0, mix(0.1, 1.0, isFocus), uFocusMix);
     vUv = mix(iUv.xy, iUv.zw, uv);
     vLocal = uv;
     vOwn = iUv;
     vFrom = uFromUv[int(iTile + 0.5)];
-    vWipe = isFocus * step(0.0, uFrom);
+    vWipe = isStep;
     // Pillow bend while the focused cluster is in motion: the whole cluster bulges
     // towards the camera, strongest in its middle (one continuous cushion across tiles).
-    vec2 cu = iLocal.xy + uv * iLocal.zw;
+    vec2 cu = rect.xy + uv * rect.zw;
     float cushion = sin(cu.y * 3.14159) * 0.5 + sin(cu.x * 3.14159) * 0.2;
     s += surfNormal(p) * cushion * uBend * isFocus * ${(CLUSTER_W * 0.12).toFixed(1)};
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
@@ -195,6 +207,7 @@ const TILE_VERT = /* glsl */ `
 const TILE_FRAG = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform float uWipe;
+  uniform float uDir;
   varying vec2 vUv;
   varying vec2 vLocal;
   varying vec4 vOwn;
@@ -205,12 +218,15 @@ const TILE_FRAG = /* glsl */ `
     vec2 uv = vUv;
     // Project step: the previous project's tile rolls up and out while the new one
     // rolls in from below (a vertical wipe through each tile).
+    // Scrolling down rolls the content up (new enters from below); scrolling up
+    // rolls it down (new enters from above), like the slider.
     if (vWipe > 0.5 && uWipe < 1.0) {
-      if (vLocal.y < uWipe) {
-        uv = mix(vOwn.xy, vOwn.zw, vec2(vLocal.x, mod(vLocal.y + 1.0 - uWipe, 1.0)));
-      } else {
-        uv = mix(vFrom.xy, vFrom.zw, vec2(vLocal.x, mod(vLocal.y - uWipe, 1.0)));
-      }
+      float y = uDir > 0.0 ? vLocal.y : 1.0 - vLocal.y;
+      float ny = y < uWipe ? mod(y + 1.0 - uWipe, 1.0) : mod(y - uWipe, 1.0);
+      ny = uDir > 0.0 ? ny : 1.0 - ny;
+      uv = y < uWipe
+        ? mix(vOwn.xy, vOwn.zw, vec2(vLocal.x, ny))
+        : mix(vFrom.xy, vFrom.zw, vec2(vLocal.x, ny));
     }
     vec3 c = texture2D(uAtlas, uv).rgb;
     gl_FragColor = vec4(c, vAlpha);
@@ -249,7 +265,8 @@ const GRID_FRAG = /* glsl */ `
     vec2 gi = floor(g + 0.5);
     float ax = step(abs(mod(gi.x, 15.0) - 7.0), 0.1) * lx;
     float ay = step(abs(mod(gi.y, 8.0) - 3.0), 0.1) * ly;
-    float accent = max(ax, ay);
+    // Accents hide in focus mode so a step (which jumps the view by whole cells) is seamless.
+    float accent = max(ax, ay) * (1.0 - uFocusMix);
     float line = max(lx, ly);
     vec3 col = mix(uLine, uAccent, accent);
     gl_FragColor = vec4(col, line * vFade * (1.0 - 0.6 * uFocusMix));
@@ -458,6 +475,14 @@ export function createGlobe(o: Options) {
     requestRender();
   });
 
+  /** A project's tile rect inside its cluster, [x0, y0, w, h] in 0..1 (y up). */
+  const localRect = (p: number, t: number) => {
+    const row = t < 3 ? 0 : 1;
+    const units = PATTERNS[p % PATTERNS.length][row];
+    const x0 = units.slice(0, t % 3).reduce((a, b) => a + b, 0) / CLUSTER_UNITS;
+    return [x0, row === 0 ? 0.5 : 0, units[t % 3] / CLUSTER_UNITS, 0.5];
+  };
+
   /** Atlas rect of a project's tile as [u0, v0, u1, v1]. */
   const atlasUv = (p: number, t: number) => {
     const r = tileRect(p, t);
@@ -522,6 +547,9 @@ export function createGlobe(o: Options) {
     uWipe: { value: 1 },
     uFrom: { value: -1 },
     uFromUv: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
+    uFromLocal: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
+    uMorph: { value: 1 },
+    uDir: { value: 1 },
     uAtlas: { value: texture },
   };
   const tileMat = new THREE.ShaderMaterial({
@@ -691,30 +719,41 @@ export function createGlobe(o: Options) {
     requestRender();
   }
 
-  function setFocus(project: number | null) {
+  function setFocus(project: number | null, dir?: 1 | -1) {
     const prevFocus = focus;
     focus = project;
     if (project === null) {
       uniforms.uFrom.value = -1;
       animateTo(off.x, off.y, 1, 0, 'out');
-    } else {
-      // Stepping between projects: the arriving cluster starts out showing the
-      // project we are leaving, then wipes to its own content while the camera travels.
-      const stepping = prevFocus !== null && prevFocus !== project;
-      uniforms.uFrom.value = stepping ? prevFocus : -1;
-      if (stepping) {
-        uniforms.uFromUv.value.forEach((v, t) => v.fromArray(atlasUv(prevFocus, t)));
-      }
-      uniforms.uFocus.value = project;
-      const t = nearest(project);
-      animateTo(t.x, t.y, 1, 1, stepping ? 'step' : 'in');
+      o.onFocus(null);
+      return;
     }
-    o.onFocus(project);
+    const stepping = prevFocus !== null && prevFocus !== project;
+    const d: 1 | -1 = dir ?? (stepping && project < prevFocus ? -1 : 1);
+    const t = nearest(project);
+    if (stepping) {
+      // Vertical step (the slider): the cluster stays put. The view jumps to the next
+      // project's copy by whole grid cells (so the grid looks identical), and that
+      // cluster starts out looking like the one we left: previous layout + content.
+      // It then morphs to its own layout while the content rolls vertically.
+      uniforms.uFrom.value = prevFocus;
+      uniforms.uDir.value = d;
+      uniforms.uFromUv.value.forEach((v, i) => v.fromArray(atlasUv(prevFocus, i)));
+      uniforms.uFromLocal.value.forEach((v, i) => v.fromArray(localRect(prevFocus, i)));
+      off.set(t.x, t.y);
+      uniforms.uFocus.value = project;
+      animateTo(t.x, t.y, 1, 1, 'step');
+    } else {
+      uniforms.uFrom.value = -1;
+      uniforms.uFocus.value = project;
+      animateTo(t.x, t.y, 1, 1, 'in');
+    }
+    o.onFocus(project, stepping ? d : undefined);
   }
 
   function step(dir: 1 | -1) {
     if (focus === null) return;
-    setFocus((focus + dir + n) % n);
+    setFocus((focus + dir + n) % n, dir);
   }
 
   // ---- input ----
@@ -836,11 +875,13 @@ export function createGlobe(o: Options) {
       // Cushion swells mid-flight and settles flat on landing; the wipe trails the
       // camera slightly so the old content is seen leaving before the new arrives.
       uniforms.uBend.value = Math.sin(Math.PI * t) * BEND[anim.kind];
-      uniforms.uWipe.value = anim.kind === 'step' ? ease(Math.min(1, Math.max(0, (t - 0.12) / 0.78))) : 1;
+      uniforms.uWipe.value = anim.kind === 'step' ? ease(Math.min(1, Math.max(0, (t - 0.08) / 0.82))) : 1;
+      uniforms.uMorph.value = anim.kind === 'step' ? ease(Math.min(1, t / 0.75)) : 1;
       if (t >= 1) {
         anim = null;
         uniforms.uBend.value = 0;
         uniforms.uWipe.value = 1;
+        uniforms.uMorph.value = 1;
         uniforms.uFrom.value = -1;
         if (focus === null) uniforms.uFocus.value = -1;
       }

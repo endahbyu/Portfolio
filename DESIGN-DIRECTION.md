@@ -141,7 +141,7 @@ Semua halaman **terang**, termasuk Work. Tidak ada dark mode di fase awal.
 
 - **Spacing mikro:** kelipatan **4px**. Nilai yang sering dipakai: 16, 24, 40, 80, 120, 160.
 - **Padding section:** 160px (section besar) atau 80px.
-- **Page transition:** block reveal. Kotak seukuran modul (120/60px), dominan hitam (`bg-inverse`) dengan ±14% aksen `block-2`, menutup layar acak (±0.3s), lalu membuka page berikutnya setelah jeda 150ms. Tanpa jeda mascot. Reduced motion: crossfade 150ms.
+- **Page transition:** block reveal. Kotak seukuran modul (120/60px), dominan hitam (`bg-inverse`) dengan ±6% aksen `block-2`, menutup layar acak (±0.3s), lalu membuka page berikutnya setelah jeda 150ms. Tanpa jeda mascot. Reduced motion: crossfade 150ms.
 - **Navbar:** tinggi 64px, font 16px; teks link `--color-text-muted`, item aktif (dan hover) `--color-text-default` + latar `--color-bg-subtle`, border bawah 1px, divider 1px di antara item.
 
 **Grid yang terlihat** (persis Mistral, tidak ada pola grid di seluruh background):

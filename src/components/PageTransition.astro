@@ -23,10 +23,10 @@ const base = import.meta.env.BASE_URL;
     const root = document.querySelector('[data-pt]');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const KEY = 'pt-cover';
-    // Mostly our black; roughly 1 block in 7 is the mid orange accent.
+    // Mostly our black; roughly 1 block in 16 is the mid orange accent.
     const BASE = 'var(--color-bg-inverse)';
     const ACCENT = 'var(--color-block-2)';
-    const ACCENT_RATIO = 0.14;
+    const ACCENT_RATIO = 0.06;
     const STAGGER = 300; // ms spread across all blocks (reference used 0.5s; faster on request)
     const HOLD = 150; // ms the new page stays covered before uncovering (reference: 0.3s)
     let blocks = [];

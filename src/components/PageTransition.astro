@@ -2,8 +2,8 @@
 /**
  * Page transition: block reveal (after the "block-reveal-page-transition" reference,
  * rebuilt without GSAP/React). The viewport is tiled with module-sized squares
- * (--size-module: 120px desktop, 60px mobile) in our block colours. On an internal
- * link click the squares pop in at random (~0.5s), the browser navigates (full page
+ * (--size-module: 120px desktop, 60px mobile), mostly black with a mid-orange accent.
+ * On an internal link click the squares pop in at random (~0.3s), the browser navigates (full page
  * load, no client router), and the next page starts covered and pops them out again.
  *
  * - Colour pattern is seeded and kept in sessionStorage, so the same blocks that
@@ -23,9 +23,12 @@ const base = import.meta.env.BASE_URL;
     const root = document.querySelector('[data-pt]');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const KEY = 'pt-cover';
-    const COLORS = ['var(--color-block-1)', 'var(--color-block-2)', 'var(--color-block-3)'];
-    const STAGGER = 500; // ms spread across all blocks (reference: stagger amount 0.5)
-    const HOLD = 300; // ms the new page stays covered before uncovering (reference: delay 0.3)
+    // Mostly our black; roughly 1 block in 7 is the mid orange accent.
+    const BASE = 'var(--color-bg-inverse)';
+    const ACCENT = 'var(--color-block-2)';
+    const ACCENT_RATIO = 0.14;
+    const STAGGER = 300; // ms spread across all blocks (reference used 0.5s; faster on request)
+    const HOLD = 150; // ms the new page stays covered before uncovering (reference: 0.3s)
     let blocks = [];
     let seed = 0;
 
@@ -47,14 +50,14 @@ const base = import.meta.env.BASE_URL;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const b = document.createElement('i');
-          b.style.cssText = `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;background:${COLORS[Math.floor(pick() * 3)]};opacity:${covered ? 1 : 0}`;
+          b.style.cssText = `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;background:${pick() < ACCENT_RATIO ? ACCENT : BASE};opacity:${covered ? 1 : 0}`;
           root.appendChild(b);
           blocks.push(b);
         }
       }
     };
 
-    // Random order, each block flips in 50ms (reference: duration 0.05, from: random).
+    // Random order, each block flips in 40ms (reference: duration 0.05, from: random).
     const flip = (to, done) => {
       let last = 0;
       for (const b of blocks) {
@@ -63,7 +66,7 @@ const base = import.meta.env.BASE_URL;
         b.style.transitionDelay = `${d}ms`;
         b.style.opacity = to;
       }
-      if (done) setTimeout(done, last + 60);
+      if (done) setTimeout(done, last + 50);
     };
 
     const uncover = () => {
@@ -144,7 +147,7 @@ const base = import.meta.env.BASE_URL;
   .pt i {
     position: absolute;
     display: block;
-    transition: opacity 50ms ease-in-out;
+    transition: opacity 40ms ease-in-out;
   }
 
   /* Reduced motion: no blocks, a short crossfade between pages where supported. */

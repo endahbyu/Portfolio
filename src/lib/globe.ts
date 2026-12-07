@@ -845,6 +845,19 @@ export function createGlobe(o: Options) {
     roll.iTarget = Math.max(-1, Math.min(1, roll.iTarget + kick));
     roll.moving = true;
     roll.snapping = false;
+    // Whole-project moves (wheel notch, keys) already know where they land: name the
+    // project right away instead of waiting for the slow ease to finish.
+    const whole = Math.round(roll.target);
+    if (Math.abs(roll.target - whole) < 1e-6) {
+      roll.target = whole;
+      roll.snapping = true;
+      const p = modn(whole);
+      if (p !== focus) {
+        const dir = whole > roll.settled ? 1 : -1;
+        focus = p;
+        o.onFocus(p, dir, stepMode);
+      }
+    }
     requestRender();
   }
 
@@ -883,7 +896,7 @@ export function createGlobe(o: Options) {
         roll.target = roll.pos = Math.round(roll.target) + delta;
         settleRoll();
         requestRender();
-      } else rollBy(delta, Math.sign(delta) * 0.6);
+      } else rollBy(Math.round(roll.target) + delta - roll.target, Math.sign(delta) * 0.6);
     } else {
       uniforms.uFrom.value = -1;
       uniforms.uFocus.value = project;
@@ -970,9 +983,16 @@ export function createGlobe(o: Options) {
   function onWheel(e: WheelEvent) {
     e.preventDefault();
     if (focus !== null && stepMode === 'roll' && !o.reducedMotion) {
-      const k = e.deltaMode === 1 ? 16 : 1;
-      const d = (e.deltaY + e.deltaX) * k * 0.001;
-      rollBy(d, d);
+      const raw = e.deltaY + e.deltaX;
+      // A mouse-wheel notch (line mode, or one big delta) moves a whole project at once;
+      // trackpads send many small deltas and keep the slider's continuous scrub.
+      if (e.deltaMode === 1 || Math.abs(raw) >= 50) {
+        const dir = Math.sign(raw);
+        rollBy(Math.round(roll.target) + dir - roll.target, dir * 0.5);
+      } else {
+        const d = raw * 0.0025;
+        rollBy(d, d);
+      }
       return;
     }
     if (focus !== null) {

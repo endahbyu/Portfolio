@@ -158,6 +158,7 @@ const TILE_VERT = /* glsl */ `
   uniform float uFocus;
   uniform float uFocusMix;
   uniform float uBend;
+  uniform float uScale;
   uniform float uFrom;
   uniform vec4 uFromUv[6];
   uniform float uRoll;
@@ -184,9 +185,10 @@ const TILE_VERT = /* glsl */ `
     vec2 cc = c - (iLocal.xy + iLocal.zw * 0.5 - 0.5) * clusterSize;
     vec2 size = mix(iSize, (clusterSize - ${GAP.toFixed(1)}) * isFirst, roll);
     vec2 p = cc + (rect.xy + rect.zw * 0.5 - 0.5) * clusterSize + position.xy * size;
-    // Scale with the cushion, signed like the slider: scrolling down grows it (+10%),
-    // scrolling up shrinks it.
-    p = cc + (p - cc) * (1.0 + 0.1 * uBend * isFocus);
+    // Scale with the cushion (set per frame): scrolling up shrinks it like the slider;
+    // scrolling down the outline is held inside the frame while the middle swells
+    // towards the camera, so the full-bleed cluster never spills off screen.
+    p = cc + (p - cc) * mix(1.0, uScale, isFocus);
     vec3 s = sphere(p);
     // Fade towards the horizon / sides (Griflan: far rows dissolve into the background),
     // and hide the wrap-around seam half a period away.
@@ -633,6 +635,7 @@ export function createGlobe(o: Options) {
     uFocus: { value: -1 },
     uFocusMix: { value: 0 },
     uBend: { value: 0 },
+    uScale: { value: 1 },
     uWipe: { value: 1 },
     uFrom: { value: -1 },
     uFromUv: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
@@ -711,12 +714,14 @@ export function createGlobe(o: Options) {
   }
 
   /** Camera between the browse pose (m=0) and straight above the focused cluster (m=1). */
+  let focusDist = 1000;
   function pose(m: number) {
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const aspect = width / height;
     // Focused cluster runs full bleed like Griflan: ~97% of the width, or nearly the full
     // height on wide screens; the pill floats over its top edge.
     const d = Math.max(CLUSTER_W / (0.97 * aspect * 2 * t), CLUSTER_H / (0.985 * 2 * t));
+    focusDist = d;
     const L = THREE.MathUtils.lerp;
     const pr = THREE.MathUtils.degToRad(BROWSE.pitch);
     const by = BROWSE.h - Math.sin(pr) * 1000;
@@ -1109,6 +1114,14 @@ export function createGlobe(o: Options) {
     off.set(((off.x % PW) + PW) % PW, ((off.y % PH) + PH) % PH);
     uniforms.uOffset.value.copy(off);
     // Flatten late in the fly-in so the globe reads as a globe until the camera lands.
+    {
+      // Bulging towards the camera magnifies the edges (perspective); shrink the plane
+      // by exactly that much so the outline stays where it was at rest. The mid-side
+      // edges lift by cushion 0.5 × amplitude; a little extra keeps a margin.
+      const b = uniforms.uBend.value;
+      const lift = Math.max(0, b) * 0.5 * CLUSTER_W * 0.12;
+      uniforms.uScale.value = b >= 0 ? (focusDist - lift) / focusDist - 0.015 * b : 1 + 0.1 * b;
+    }
     const fm = uniforms.uFocusMix.value;
     uniforms.uFlat.value = fm * fm * (3 - 2 * fm);
     pose(uniforms.uFocusMix.value);

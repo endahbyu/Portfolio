@@ -115,7 +115,7 @@
   --text-body-sm: 0.8125rem; /* 13, lh 20 */
   --text-eyebrow: 0.875rem; /* 14, lh 20, mono uppercase */
   --text-count: 0.75rem;
-  --size-header: 49px; /* 48 + 1px border */
+  --size-header: 64px; /* 63 + 1px border; same height as the Work page bar */
 
   /* semantic space & size */
   --space-gap-2xs: 4px;

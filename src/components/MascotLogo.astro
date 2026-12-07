@@ -104,8 +104,9 @@ import MascotStatic from '@/assets/mascot/logo-mascot.svg';
   .mascot-logo {
     position: relative;
     display: block;
-    width: 120px;
-    height: 48px;
+    /* Fills the header cell (art is 5:2). */
+    height: calc(var(--size-header) - 1px);
+    width: calc((var(--size-header) - 1px) * 2.5);
   }
 
   .mascot-static,

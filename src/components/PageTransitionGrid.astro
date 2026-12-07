@@ -63,10 +63,14 @@ const base = import.meta.env.BASE_URL;
       return panels.map((_, k) => (closed ? 'none' : off[k]));
     };
     const guideFrames = (closed) => {
-      const hx = innerWidth / 2;
-      const hy = innerHeight / 2;
+      // Whole pixels, and each pair lands on the SAME row/column, so the crosshair is a
+      // single 1px hairline (not two lines side by side, not blurred on a half pixel).
+      const cx = Math.round(innerWidth / 2);
+      const cy = Math.round(innerHeight / 2);
+      const W = innerWidth - 1; // the right/bottom lines sit on the last pixel column/row
+      const H = innerHeight - 1;
       // top/bottom lines start on the top/bottom edges, left/right on the side edges.
-      const shut = [`translateY(${hy}px)`, `translateY(${-hy}px)`, `translateX(${hx}px)`, `translateX(${-hx}px)`];
+      const shut = [`translateY(${cy}px)`, `translateY(${cy - H}px)`, `translateX(${cx}px)`, `translateX(${cx - W}px)`];
       return guides.map((_, k) => (closed ? shut[k] : 'none'));
     };
     const run = (from, to, opts) => {

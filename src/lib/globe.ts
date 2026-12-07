@@ -61,6 +61,12 @@ const CLUSTER_H = TILE_H * 2 + GAP;
     fall-off, so clusters at the left/right edges tilt away and fade like on a ball. */
 const RADIUS = 2625;
 const RADIUS_X = 16000;
+/** Latitude (rad) of the point under the camera on a globe whose pole lies beyond the
+    horizon. Columns follow meridians, so they converge towards the pole: far rows pull
+    in towards the middle and the globe narrows like a cone (Griflan). 0 = no cone. */
+const LAT0 = 0.42;
+/** The wall repeats sideways too, so the narrowed far rows never reveal the wrap seam. */
+const HCOPIES = 3;
 /** Wheel / keyboard speed: world units per CSS pixel. */
 const WORLD_PER_PX = 1.6;
 const FOV = 48;
@@ -77,19 +83,24 @@ const CELL_PX_H = 344;
 const SPHERE = /* glsl */ `
   uniform float uR;
   uniform float uRx;
+  uniform float uLat0;
   uniform vec3 uCam;
+  // Meridian convergence: sideways scale shrinks towards the pole like cos(latitude).
+  float kx(float a) {
+    return max(cos(uLat0 + a), 0.0) / cos(uLat0);
+  }
   // Globe surface with its top at the origin: x bends down sideways (radius uRx),
   // then everything rolls forward over radius uR. Equal radii = a true sphere.
   vec3 sphere(vec2 p) {
     float a = p.y / uR;
-    float b = p.x / uRx;
+    float b = p.x * kx(a) / uRx;
     float r = uR + uRx * (cos(b) - 1.0);
     return vec3(uRx * sin(b), r * cos(a) - uR, -r * sin(a));
   }
   // 1 when the surface faces the camera, 0 at grazing angles / beyond the horizon or edge.
   float facing(vec2 p, vec3 s) {
     float a = p.y / uR;
-    float b = p.x / uRx;
+    float b = p.x * kx(a) / uRx;
     vec3 n = vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a));
     return dot(n, normalize(uCam - s));
   }
@@ -189,7 +200,7 @@ export function createGlobe(o: Options) {
   // the horizon (otherwise the farthest visible row jumps behind the camera).
   const COPIES = Math.max(2, Math.ceil(10 / rowsHalf));
   const ROWS = rowsHalf * COPIES;
-  const PW = COLS * CELL_W;
+  const PW = COLS * CELL_W * HCOPIES;
   const PH = ROWS * CELL_H;
 
   // Slots: each copy of the block is shifted sideways so duplicates never line up.
@@ -203,7 +214,9 @@ export function createGlobe(o: Options) {
     });
     for (let copy = 0; copy < COPIES; copy++) {
       const shift = (copy * (COLS / 2) + Math.floor(copy / 2)) % COLS;
-      slots.push({ project: k, ...at((c + shift) % COLS, r + copy * rowsHalf) });
+      for (let h = 0; h < HCOPIES; h++) {
+        slots.push({ project: k, ...at(((c + shift) % COLS) + h * COLS, r + copy * rowsHalf) });
+      }
     }
   });
 
@@ -409,6 +422,7 @@ export function createGlobe(o: Options) {
   const uniforms = {
     uR: { value: RADIUS },
     uRx: { value: RADIUS_X },
+    uLat0: { value: LAT0 },
     uCam: { value: new THREE.Vector3() },
     uOffset: { value: new THREE.Vector2() },
     uPeriod: { value: new THREE.Vector2(PW, PH) },
@@ -432,6 +446,7 @@ export function createGlobe(o: Options) {
     uniforms: {
       uR: uniforms.uR,
       uRx: uniforms.uRx,
+      uLat0: uniforms.uLat0,
       uCam: uniforms.uCam,
       uOffset: uniforms.uOffset,
       uFocusMix: uniforms.uFocusMix,
@@ -532,7 +547,9 @@ export function createGlobe(o: Options) {
     const y = o.y + t1 * d.y;
     const z = o.z + t1 * d.z;
     const b = Math.asin(Math.max(-1, Math.min(1, x / RADIUS_X)));
-    return { x: b * RADIUS_X, y: Math.atan2(-z, y + RADIUS) * RADIUS };
+    const a = Math.atan2(-z, y + RADIUS);
+    const k = Math.max(Math.cos(LAT0 + a), 1e-3) / Math.cos(LAT0);
+    return { x: (b * RADIUS_X) / k, y: a * RADIUS };
   }
 
   function pick(px: number, py: number) {

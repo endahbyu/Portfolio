@@ -1,15 +1,17 @@
 ---
 /**
- * Page transition: wireframe grid (after heronaiapp.com). Alternative to the block reveal
- * in PageTransition.astro; pick one with PAGE_TRANSITION in consts.ts.
+ * Page transition: crosshair window (after heronaiapp.com). Alternative to the block
+ * reveal in PageTransition.astro; pick one with PAGE_TRANSITION in consts.ts.
  *
- * The page's own structure is the animation: every visible border segment (cells,
- * dividers, rulers) and every small black block is traced into an overlay.
- * - Leave: the page is masked by four panels in the page colour closing on the centre
- *   while the traced lines collapse to the centre point, then the browser navigates
- *   (full page load, no client router).
- * - Enter: the next page starts covered; its own lines grow out from the centre to
- *   where they sit, then the cover fades and the real page takes over the wireframe.
+ * Four full-length guide lines (two vertical, two horizontal, like a # grid) frame a
+ * window onto the page.
+ * - Leave: the lines travel from the viewport edges to the centre; outside the window the
+ *   page is covered in the page colour, so the page is cropped down to nothing and the
+ *   lines end as a single crosshair. Then the browser navigates (full page load).
+ * - Enter: the next page starts covered, with the crosshair in the centre. The lines open
+ *   back out to the edges, and the window shows the new page's wireframe (every visible
+ *   border segment and small black block, traced at its real position). When the window
+ *   is open the cover fades and the real page fills the wireframe.
  *
  * Skipped links, prefetch, failsafe and reduced motion match PageTransition.astro.
  */
@@ -17,37 +19,66 @@ const base = import.meta.env.BASE_URL;
 ---
 
 <div class="ptg" aria-hidden="true" data-ptg>
+  <div class="ptg__under" data-ptg-under></div>
+  <div class="ptg__lines" data-ptg-lines></div>
   <div class="ptg__mask" data-ptg-mask>
     <i class="ptg__panel ptg__panel--t"></i>
     <i class="ptg__panel ptg__panel--b"></i>
     <i class="ptg__panel ptg__panel--l"></i>
     <i class="ptg__panel ptg__panel--r"></i>
   </div>
-  <div class="ptg__lines" data-ptg-lines></div>
+  <div class="ptg__guides" data-ptg-guides>
+    <i class="ptg__guide ptg__guide--t"></i>
+    <i class="ptg__guide ptg__guide--b"></i>
+    <i class="ptg__guide ptg__guide--l"></i>
+    <i class="ptg__guide ptg__guide--r"></i>
+  </div>
 </div>
 
 <script is:inline define:vars={{ base }}>
   (() => {
     const root = document.querySelector('[data-ptg]');
-    const mask = root.querySelector('[data-ptg-mask]');
-    const panels = [...mask.children];
+    const under = root.querySelector('[data-ptg-under]');
     const layer = root.querySelector('[data-ptg-lines]');
+    const panels = [...root.querySelector('[data-ptg-mask]').children];
+    const guidesBox = root.querySelector('[data-ptg-guides]');
+    const guides = [...guidesBox.children];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const KEY = 'pt-grid';
-    // On-screen movement: strong ease-in-out. Fade-out of the cover: strong ease-out.
-    const MOVE = 'cubic-bezier(0.77, 0, 0.175, 1)';
+    // Closing: strong ease-in-out (slow start, the lines rush into the centre).
+    // Opening: strong ease-out (bursts out of the crosshair, settles at the edges).
+    const IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
     const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-    const COLLAPSE = 520; // ms, leave: page and lines close on the centre
-    const EXPAND = 480; // ms, enter: lines grow out from the centre
-    const SETTLE = 80; // ms, wireframe holds before the page fades in
-    const REVEAL = 320; // ms, cover fades out
-    const MAX_LINES = 220;
+    const CLOSE = 560; // ms, leave: edges -> crosshair
+    const HOLD = 60; // ms, the new page holds the crosshair
+    const OPEN = 620; // ms, enter: crosshair -> edges, showing the wireframe
+    const REVEAL = 360; // ms, cover fades and the real page takes over
+    const REVEAL_AT = 0.55; // start the reveal this far into the opening
+    const MAX_LINES = 240;
     const MAX_SOLIDS = 16;
 
-    // Resolve our black once, to spot black blocks (CTA, pills, active cells).
+    // Panel and guide transforms for an open (0) or closed (1) window.
+    const panelFrames = (closed) => {
+      const off = ['translateY(-100%)', 'translateY(100%)', 'translateX(-100%)', 'translateX(100%)'];
+      return panels.map((_, k) => (closed ? 'none' : off[k]));
+    };
+    const guideFrames = (closed) => {
+      const hx = innerWidth / 2;
+      const hy = innerHeight / 2;
+      // top/bottom lines start on the top/bottom edges, left/right on the side edges.
+      const shut = [`translateY(${hy}px)`, `translateY(${-hy}px)`, `translateX(${hx}px)`, `translateX(${-hx}px)`];
+      return guides.map((_, k) => (closed ? shut[k] : 'none'));
+    };
+    const run = (from, to, opts) => {
+      const pf = [panelFrames(from), panelFrames(to)];
+      const gf = [guideFrames(from), guideFrames(to)];
+      panels.forEach((p, k) => p.animate([{ transform: pf[0][k] }, { transform: pf[1][k] }], opts));
+      guides.forEach((g, k) => g.animate([{ transform: gf[0][k] }, { transform: gf[1][k] }], opts));
+    };
+
+    // ---- the new page's wireframe ----
     const probe = document.createElement('i');
     probe.style.cssText = 'position:absolute;background:var(--color-bg-inverse)';
-
     const visibleColour = (c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
 
     // Is this edge of `el` actually painted on top there, not hidden under another layer
@@ -63,10 +94,7 @@ const base = import.meta.env.BASE_URL;
       return !hit || el.contains(hit) || hit.contains(el);
     };
 
-    // Trace the visible structure of the current viewport.
     const trace = () => {
-      root.style.pointerEvents = 'none';
-      requestAnimationFrame(() => root.style.removeProperty('pointer-events'));
       document.body.appendChild(probe);
       const inverse = getComputedStyle(probe).backgroundColor;
       probe.remove();
@@ -87,74 +115,50 @@ const base = import.meta.env.BASE_URL;
         const y1 = Math.max(0, r.top);
         const y2 = Math.min(H, r.bottom);
         const edge = (side, v, a, b) => {
-          const w = parseFloat(cs[`border${side}Width`]);
           const colour = cs[`border${side}Color`];
-          if (w < 1 || cs[`border${side}Style`] === 'none' || !visibleColour(colour) || b - a < 4) return;
+          if (parseFloat(cs[`border${side}Width`]) < 1 || cs[`border${side}Style`] === 'none') return;
+          if (!visibleColour(colour) || b - a < 4) return;
           const vertical = side === 'Left' || side === 'Right';
           if (vertical ? v < 0 || v >= W : v < 0 || v >= H) return;
-          if (!onTop(el, side, v, (a + b) / 2)) return;
           const key = `${vertical ? 'v' : 'h'}${Math.round(v)}:${Math.round(a)}:${Math.round(b)}`;
-          if (seen.has(key)) return;
+          if (seen.has(key) || !onTop(el, side, v, (a + b) / 2)) return;
           seen.add(key);
-          lines.push({ vertical, v, a, b, colour, len: b - a });
+          lines.push({ vertical, v, a, b, colour });
         };
         edge('Left', r.left, y1, y2);
         edge('Right', r.right - 1, y1, y2);
         edge('Top', r.top, x1, x2);
         edge('Bottom', r.bottom - 1, x1, x2);
-        if (cs.backgroundColor === inverse && r.width * r.height < (W * H) / 4 && onTop(el, 'Top', (y1 + y2) / 2, (x1 + x2) / 2)) {
+        if (
+          cs.backgroundColor === inverse &&
+          r.width * r.height < (W * H) / 4 &&
+          onTop(el, 'Top', (y1 + y2) / 2, (x1 + x2) / 2)
+        ) {
           solids.push({ x1, y1, x2, y2 });
         }
       }
-      lines.sort((p, q) => q.len - p.len);
-      // Our module grid (the rulers' 120px / 60px step) underneath, so sparse pages
-      // (the Work globe) still read as a grid.
-      const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--size-module')) || 120;
-      const grid = [];
-      for (let x = size; x < W; x += size) grid.push({ vertical: true, v: x, a: 0, b: H, colour: 'var(--color-border-default)', len: H, faint: true });
-      for (let y = size; y < H; y += size) grid.push({ vertical: false, v: y, a: 0, b: W, colour: 'var(--color-border-default)', len: W, faint: true });
-      return { lines: grid.concat(lines.slice(0, MAX_LINES)), solids: solids.slice(0, MAX_SOLIDS) };
+      lines.sort((p, q) => q.b - q.a - (p.b - p.a));
+      return { lines: lines.slice(0, MAX_LINES), solids: solids.slice(0, MAX_SOLIDS) };
     };
 
-    // Draw the traced structure; each piece knows its offset to the viewport centre.
     const draw = ({ lines, solids }) => {
-      const cx = innerWidth / 2;
-      const cy = innerHeight / 2;
-      const nodes = [];
-      for (const l of lines) {
+      const nodes = lines.map((l) => {
         const i = document.createElement('i');
-        const s = i.style;
-        s.background = l.colour;
-        if (l.faint) i.className = 'is-faint';
-        if (l.vertical) {
-          s.cssText += `;left:${l.v}px;top:${l.a}px;width:1px;height:${l.len}px`;
-          i._dx = cx - l.v;
-          i._dy = cy - (l.a + l.b) / 2;
-          i._end = 'scale(1, 0)';
-        } else {
-          s.cssText += `;left:${l.a}px;top:${l.v}px;width:${l.len}px;height:1px`;
-          i._dx = cx - (l.a + l.b) / 2;
-          i._dy = cy - l.v;
-          i._end = 'scale(0, 1)';
-        }
-        nodes.push(i);
-      }
+        i.style.cssText = l.vertical
+          ? `left:${l.v}px;top:${l.a}px;width:1px;height:${l.b - l.a}px`
+          : `left:${l.a}px;top:${l.v}px;width:${l.b - l.a}px;height:1px`;
+        i.style.background = l.colour;
+        return i;
+      });
       for (const b of solids) {
         const i = document.createElement('i');
         i.style.cssText = `left:${b.x1}px;top:${b.y1}px;width:${b.x2 - b.x1}px;height:${b.y2 - b.y1}px;background:var(--color-bg-inverse)`;
-        i._dx = cx - (b.x1 + b.x2) / 2;
-        i._dy = cy - (b.y1 + b.y2) / 2;
-        i._end = 'scale(0, 0)';
         nodes.push(i);
       }
       layer.replaceChildren(...nodes);
-      return nodes;
     };
 
-    const at = (n) => 'translate(0, 0) scale(1, 1)';
-    const centre = (n) => `translate(${n._dx}px, ${n._dy}px) ${n._end}`;
-
-    // ---- enter: a page reached through the transition starts covered ----
+    // ---- enter: a page reached through the transition starts as a crosshair ----
     let incoming = null;
     try {
       incoming = sessionStorage.getItem(KEY);
@@ -165,33 +169,30 @@ const base = import.meta.env.BASE_URL;
     const finish = () => {
       if (done) return;
       done = true;
+      root.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       root.removeAttribute('data-covered');
       root.removeAttribute('data-closed');
       layer.replaceChildren();
-      root.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     };
 
     if (incoming && !reduce.matches) {
       root.setAttribute('data-covered', '');
       root.setAttribute('data-closed', '');
+      // Guides start in the centre before the first paint.
+      guides.forEach((g, k) => (g.style.transform = guideFrames(true)[k]));
       const go = () => {
-        const nodes = draw(trace());
-        nodes.forEach((n) =>
-          n.animate([{ transform: centre(n) }, { transform: at(n) }], { duration: EXPAND, easing: MOVE, fill: 'both' }),
-        );
-        mask.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: REVEAL,
-          delay: EXPAND + SETTLE,
-          easing: OUT,
-          fill: 'both',
-        });
-        layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: REVEAL,
-          delay: EXPAND + SETTLE + REVEAL / 2,
-          easing: OUT,
-          fill: 'both',
-        });
-        setTimeout(finish, EXPAND + SETTLE + REVEAL * 1.5 + 30);
+        root.style.pointerEvents = 'none'; // keep the overlay out of elementFromPoint
+        draw(trace());
+        root.style.removeProperty('pointer-events');
+        guides.forEach((g) => g.style.removeProperty('transform'));
+        run(true, false, { duration: OPEN, delay: HOLD, easing: OUT, fill: 'both' });
+        const at = HOLD + OPEN * REVEAL_AT;
+        const fade = (el, delay) =>
+          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL, delay, easing: OUT, fill: 'both' });
+        fade(under, at);
+        fade(layer, at + REVEAL / 2);
+        fade(guidesBox, at);
+        setTimeout(finish, at + REVEAL * 1.5 + 30);
       };
       // Trace once the DOM is parsed (layout is ready), before heavier page scripts.
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
@@ -202,6 +203,7 @@ const base = import.meta.env.BASE_URL;
     addEventListener('pageshow', (e) => {
       if (!e.persisted) return;
       done = false;
+      leaving = false;
       finish();
     });
 
@@ -216,7 +218,7 @@ const base = import.meta.env.BASE_URL;
       return url;
     };
 
-    // Prefetch on hover/touch/focus so the next page is ready when the cover closes.
+    // Prefetch on hover/touch/focus so the next page is ready when the window closes.
     const fetched = new Set();
     const prefetch = (e) => {
       const url = target(e.target instanceof Element ? e.target.closest('a[href]') : null);
@@ -231,7 +233,7 @@ const base = import.meta.env.BASE_URL;
     document.addEventListener('touchstart', prefetch, { passive: true });
     document.addEventListener('focusin', prefetch);
 
-    // ---- leave: the page and its wireframe close on the centre, then navigate ----
+    // ---- leave: the window closes on the page, down to a crosshair, then navigate ----
     let leaving = false;
     document.addEventListener('click', (e) => {
       if (reduce.matches || e.defaultPrevented || e.button !== 0 || leaving) return;
@@ -244,23 +246,10 @@ const base = import.meta.env.BASE_URL;
       try {
         sessionStorage.setItem(KEY, '1');
       } catch {}
-      const nodes = draw(trace());
+      done = false;
       root.setAttribute('data-covered', '');
-      const opts = { duration: COLLAPSE, easing: MOVE, fill: 'forwards' };
-      const shut = [
-        ['translateY(-100%)', 'translateY(0)'],
-        ['translateY(100%)', 'translateY(0)'],
-        ['translateX(-100%)', 'translateX(0)'],
-        ['translateX(100%)', 'translateX(0)'],
-      ];
-      panels.forEach((p, k) => p.animate([{ transform: shut[k][0] }, { transform: shut[k][1] }], opts));
-      nodes.forEach((n) => n.animate([{ transform: at(n) }, { transform: centre(n) }], opts));
-      setTimeout(() => location.assign(url.href), COLLAPSE + 20);
-    });
-
-    // A cancelled navigation (e.g. the user pressed Esc) should not leave the page covered.
-    addEventListener('pagehide', () => {
-      leaving = false;
+      run(false, true, { duration: CLOSE, easing: IN_OUT, fill: 'forwards' });
+      setTimeout(() => location.assign(url.href), CLOSE + 20);
     });
   })();
 </script>
@@ -280,20 +269,37 @@ const base = import.meta.env.BASE_URL;
     pointer-events: auto;
   }
 
+  .ptg__under,
+  .ptg__lines,
   .ptg__mask,
-  .ptg__lines {
+  .ptg__guides {
     position: absolute;
     inset: 0;
   }
 
-  .ptg__panel {
+  /* Under the wireframe on enter: hides the real page until the reveal. */
+  .ptg__under {
+    display: none;
+    background: var(--color-bg-default);
+  }
+
+  .ptg[data-closed] .ptg__under {
+    display: block;
+  }
+
+  .ptg__lines i,
+  .ptg__panel,
+  .ptg__guide {
     position: absolute;
     display: block;
+  }
+
+  .ptg__panel {
     background: var(--color-bg-default);
     will-change: transform;
   }
 
-  /* Leave: each panel starts outside its edge and slides in to meet the others. */
+  /* Open window: each panel waits just outside its edge. */
   .ptg__panel--t {
     inset: 0 0 50% 0;
     transform: translateY(-100%);
@@ -314,23 +320,48 @@ const base = import.meta.env.BASE_URL;
     transform: translateX(100%);
   }
 
-  /* Enter: the next page starts fully covered (panels closed) before the first paint. */
+  /* Closed window (enter, before the first paint): the panels meet in the centre. */
   .ptg[data-closed] .ptg__panel {
     transform: none;
   }
 
-  .ptg__lines i {
-    position: absolute;
-    display: block;
+  /* The four full-length guide lines, riding the window's edges. */
+  .ptg__guide {
+    background: var(--color-border-strong);
     will-change: transform;
   }
 
-  /* Module grid lines sit a step behind the page's own structure. */
-  .ptg__lines i.is-faint {
-    opacity: 0.5;
+  .ptg__guide--t,
+  .ptg__guide--b {
+    left: 0;
+    right: 0;
+    height: 1px;
   }
 
-  /* Reduced motion: no wireframe, a short crossfade between pages where supported. */
+  .ptg__guide--t {
+    top: 0;
+  }
+
+  .ptg__guide--b {
+    bottom: 0;
+  }
+
+  .ptg__guide--l,
+  .ptg__guide--r {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+  }
+
+  .ptg__guide--l {
+    left: 0;
+  }
+
+  .ptg__guide--r {
+    right: 0;
+  }
+
+  /* Reduced motion: no window, a short crossfade between pages where supported. */
   @media (prefers-reduced-motion: reduce) {
     @view-transition {
       navigation: auto;

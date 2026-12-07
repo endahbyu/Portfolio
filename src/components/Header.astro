@@ -41,7 +41,9 @@ const isCurrent = (href: string) => {
               aria-controls={'panel' in item ? 'about-panel' : undefined}
               aria-expanded={'panel' in item ? (aboutOpen ? 'true' : 'false') : undefined}
             >
-              {item.label}
+              <span class="site-header__px" aria-hidden="true" data-nav-px></span>
+              <span class="site-header__label">{item.label}</span>
+              <span class="site-header__corner" aria-hidden="true"></span>
             </a>
           </li>
         ))
@@ -50,13 +52,42 @@ const isCurrent = (href: string) => {
   </nav>
   <span class="site-header__spacer"></span>
   <span class="site-header__clock" data-clock-wrap tabindex="0" aria-describedby="clock-tip" hidden>
-    <time class="site-header__time" data-clock></time>
+    <time class="site-header__time site-header__label" data-clock></time>
     <span class="site-header__tip" id="clock-tip" role="tooltip" data-clock-tip></span>
   </span>
   <a class="site-header__cta" href={withBase('/#contact')}>Work with me</a>
 </header>
 
 <script>
+  // Pixel-dissolve hover (after heronaiapp.com): each nav cell gets a layer of ~12px
+  // squares, 5 rows tall, as many columns as the cell is wide. Every square has its own
+  // random delay; CSS transitions their colour transparent -> our black, so over the
+  // light header they pass through grey steps. Transitions retarget, so a quick
+  // hover-out reverses mid-way instead of finishing first.
+  const ROWS = 5;
+  const fill = (cell: HTMLElement) => {
+    const layer = cell.querySelector<HTMLElement>('[data-nav-px]');
+    if (!layer) return;
+    const size = cell.clientHeight / ROWS;
+    const cols = Math.ceil(cell.clientWidth / size);
+    if (Number(layer.dataset.cols) === cols) return;
+    layer.dataset.cols = String(cols);
+    layer.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+    layer.style.gridAutoRows = `${size}px`;
+    layer.replaceChildren(
+      ...Array.from({ length: cols * ROWS }, () => {
+        const i = document.createElement('i');
+        i.style.transitionDelay = `${Math.round(Math.random() * 120)}ms`;
+        return i;
+      }),
+    );
+  };
+  const cells = [...document.querySelectorAll<HTMLElement>('[data-site-header] nav a')];
+  const build = () => cells.forEach(fill);
+  build();
+  document.fonts?.ready.then(build);
+  new ResizeObserver(build).observe(document.querySelector('[data-site-header]')!);
+
   // No timeZone option: Intl uses the visitor's own time zone.
   const f = new Intl.DateTimeFormat('en-US', {
     hour: '2-digit',
@@ -116,37 +147,116 @@ const isCurrent = (href: string) => {
     padding: 0;
   }
 
+  /* Nav cells (after heronaiapp.com): mono caps label top-left, a corner tick bottom-right
+     that flips to top-right on hover / current. At least one grid module wide. */
   .site-header__nav a {
-    display: flex;
-    align-items: center;
+    position: relative;
+    display: block;
     height: 100%;
-    padding-inline: 20px;
+    min-width: var(--size-module);
+    padding: 12px 32px 0 16px;
     border-right: 1px solid var(--color-border-default);
     text-decoration: none;
     white-space: nowrap;
     color: var(--color-text-muted);
-    transition:
-      background-color var(--motion-duration-fast) var(--motion-ease-out),
-      color var(--motion-duration-fast) var(--motion-ease-out);
+    overflow: hidden;
   }
 
-  /* Muted by default; the current page (and hover) switches to the default text colour
-     so the active item stands out. */
-  .site-header__nav a:hover,
+  .site-header__label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    font-family: var(--font-geist-mono);
+    font-size: var(--text-eyebrow);
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: color 120ms ease 60ms;
+  }
+
+  .site-header__corner {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 1;
+    width: 8px;
+    height: 8px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+  }
+
+  .site-header__px {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    pointer-events: none;
+  }
+
+  .site-header__px :global(i) {
+    background: transparent;
+    transition: background-color 140ms ease;
+  }
+
+  /* Current page: default text on the subtle background (no black fill). */
   .site-header__nav a[aria-current='page'] {
     background: var(--color-bg-subtle);
     color: var(--color-text-default);
+  }
+
+  .site-header__nav a[aria-current='page'] .site-header__corner {
+    top: 8px;
+    bottom: auto;
+    border-top: 1px solid currentColor;
+    border-bottom: 0;
+  }
+
+  /* Hover (real pointers only): the pixels dissolve in to black and the text inverts. */
+  @media (hover: hover) and (pointer: fine) {
+    .site-header__nav a:hover {
+      color: var(--color-text-inverse);
+    }
+
+    .site-header__nav a:hover .site-header__px :global(i) {
+      background-color: var(--color-bg-inverse);
+    }
+
+    .site-header__nav a:hover .site-header__corner {
+      top: 8px;
+      bottom: auto;
+      border-top: 1px solid currentColor;
+      border-bottom: 0;
+    }
+  }
+
+  /* Keyboard focus is shown at once (no animation on keyboard-driven actions). */
+  .site-header__nav a:focus-visible {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    outline-color: var(--color-text-inverse);
+  }
+
+  .site-header__nav a:focus-visible .site-header__label {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header__label,
+    .site-header__px :global(i) {
+      transition: none !important;
+    }
   }
 
   .site-header__spacer {
     flex: 1;
   }
 
+  /* The clock reads like a nav cell (label top-left) but is not a link: no hover fill. */
   .site-header__clock {
     position: relative;
-    display: flex;
-    align-items: center;
-    padding-inline: 16px;
+    display: block;
+    padding: 12px 16px 0;
+    border-left: 1px solid var(--color-border-default);
     cursor: default;
   }
 

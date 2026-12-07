@@ -6,6 +6,7 @@
  * Keyboard: focus a title bar and use the arrow keys (Shift = bigger steps).
  * "View as list" stacks the windows; small screens always get the stacked list.
  * One primary window: email.me.
+ * The paper answers the pointer with an ASCII wake (after paper.design/mono), drawn under the windows.
  */
 import { CONTACT } from '@/consts';
 import MascotLine from '@/components/MascotLine.astro';
@@ -25,6 +26,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 ---
 
 <section id="contact" class="ct" aria-labelledby="ct-title" data-ct>
+  <canvas class="ct__ascii" data-ct-ascii aria-hidden="true"></canvas>
   <div class="ct__heading">
     <p class="eyebrow">(04) Contact</p>
     <h2 id="ct-title" class="t-h2">Say hello.</h2>
@@ -212,6 +214,115 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
   }
 </script>
 
+<script>
+  /*
+   * ASCII wake on the paper (after paper.design/mono). Characters sit on the 12px paper grid,
+   * two per square: the pointer leaves a soft blob of ink that fades in under a second, dense
+   * in the middle ('a') and thin at the edge ('.'), its glyphs flickering as it fades.
+   * Fine pointers only; nothing under reduced motion; the loop runs only while ink is left.
+   */
+  const section = document.querySelector<HTMLElement>('[data-ct]');
+  const cvs = section?.querySelector<HTMLCanvasElement>('[data-ct-ascii]');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (section && cvs && fine.matches && !still.matches) {
+    const CW = 6; // cell width: two glyphs per 12px grid square
+    const CH = 12; // cell height: one grid row
+    const RAMP = ['.', '-', 'z', 'Z', '*', 'a'];
+    const RADIUS = 4.2; // blob radius in rows (cells are 1:2, so ~8 columns wide)
+    const LIFE = 650; // ms for ink to fall to ~37%
+    const FLICKER = 90; // ms between glyph re-rolls
+
+    const ctx = cvs.getContext('2d')!;
+    let cols = 0, rows = 0, ink = new Float32Array(0), seed = new Uint8Array(0);
+    let colour = '#ee9f7b';
+    let raf = 0, last = 0, lastFlick = 0;
+    let px: number | null = null, py: number | null = null;
+
+    const size = () => {
+      const r = section.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      cols = Math.ceil(r.width / CW);
+      rows = Math.ceil(r.height / CH);
+      cvs.width = Math.round(r.width * dpr);
+      cvs.height = Math.round(r.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `400 10px 'Geist Mono Variable', ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ink = new Float32Array(cols * rows);
+      seed = new Uint8Array(cols * rows);
+      colour = getComputedStyle(section).getPropertyValue('--color-canvas-trail').trim() || colour;
+    };
+
+    // Ink one blob centred on (x, y) in px. Cells are twice as tall as wide, so distance is
+    // measured in rows to keep the blob round on screen.
+    const stamp = (x: number, y: number, amount: number) => {
+      const cx = x / CW, cy = y / CH;
+      const rx = Math.ceil(RADIUS * 2), ry = Math.ceil(RADIUS);
+      for (let r = Math.max(0, Math.floor(cy - ry)); r <= Math.min(rows - 1, Math.ceil(cy + ry)); r++) {
+        for (let c = Math.max(0, Math.floor(cx - rx)); c <= Math.min(cols - 1, Math.ceil(cx + rx)); c++) {
+          const d = Math.hypot((c + 0.5 - cx) / 2, r + 0.5 - cy) / RADIUS;
+          if (d >= 1) continue;
+          // Ragged edge: each cell's own threshold, so the blob never reads as a clean circle.
+          const fall = (1 - d * d) * (0.75 + 0.25 * ((c * 73 + r * 151) % 17) / 16);
+          const i = r * cols + c;
+          ink[i] = Math.min(1, ink[i] + fall * amount);
+        }
+      }
+    };
+
+    const frame = (t: number) => {
+      const dt = last ? Math.min(64, t - last) : 16;
+      last = t;
+      const keep = Math.exp(-dt / LIFE);
+      const reroll = t - lastFlick > FLICKER;
+      if (reroll) lastFlick = t;
+
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      ctx.fillStyle = colour;
+      let alive = false;
+      for (let i = 0; i < ink.length; i++) {
+        let v = ink[i];
+        if (v <= 0) continue;
+        v *= keep;
+        if (v < 0.04) { ink[i] = 0; continue; }
+        ink[i] = v;
+        alive = true;
+        if (reroll && Math.random() < 0.35) seed[i] = (Math.random() * 3) | 0;
+        // Intensity picks the glyph; the per-cell seed nudges it one step for the flicker.
+        const k = Math.max(0, Math.min(RAMP.length - 1, Math.floor(v * RAMP.length) + seed[i] - 1));
+        ctx.globalAlpha = 0.45 + 0.55 * Math.min(1, v * 1.5);
+        ctx.fillText(RAMP[k], (i % cols) * CW + CW / 2, ((i / cols) | 0) * CH + CH / 2 + 0.5);
+      }
+      ctx.globalAlpha = 1;
+      raf = alive ? requestAnimationFrame(frame) : 0;
+      if (!alive) last = 0;
+    };
+
+    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+    section.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = section.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      // Fill the gap between events so a fast stroke leaves a line, not dots.
+      if (px !== null && py !== null) {
+        const steps = Math.min(24, Math.ceil(Math.hypot(x - px, y - py) / (CH * 1.2)));
+        for (let s = 1; s <= steps; s++) stamp(px + ((x - px) * s) / steps, py + ((y - py) * s) / steps, 0.42);
+      } else stamp(x, y, 0.42);
+      px = x; py = y;
+      wake();
+    });
+    section.addEventListener('pointerleave', () => { px = py = null; });
+
+    size();
+    document.fonts?.ready.then(size);
+    new ResizeObserver(size).observe(section);
+  }
+</script>
+
 <style>
   .ct {
     /* Pinned to the viewport bottom while the page sheet above slides off it. */
@@ -228,6 +339,15 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     background-size: 12px 12px;
     /* Windows dragged past the edge are cut off here instead of widening the page. */
     overflow-x: clip;
+  }
+
+  /* ASCII wake: over the paper grid, under the heading and the windows. */
+  .ct__ascii {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
 
   .ct__heading {

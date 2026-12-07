@@ -60,7 +60,7 @@ const CLUSTER_H = TILE_H * 2 + GAP;
 /** Globe radii. RADIUS: forward roll-off towards the horizon. RADIUS_X: sideways
     fall-off, so clusters at the left/right edges tilt away and fade like on a ball. */
 const RADIUS = 2625;
-const RADIUS_X = 9000;
+const RADIUS_X = 16000;
 /** Wheel / keyboard speed: world units per CSS pixel. */
 const WORLD_PER_PX = 1.6;
 const FOV = 48;

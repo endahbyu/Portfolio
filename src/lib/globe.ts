@@ -1,11 +1,11 @@
 /**
  * Work globe (ref. labs.griflan.com, rebuilt in WebGL/Three.js instead of WebGPU).
  *
- * A flat, endlessly repeating wall of project clusters is wrapped over a huge curved
- * surface that rolls away from the viewer (like standing on a planet and looking at its
- * horizon). A tilted perspective camera makes rows shrink towards the horizon and
+ * A flat, endlessly repeating wall of project clusters is wrapped over a huge globe
+ * that rolls away from the viewer and falls off to the sides (like standing on a planet
+ * and looking at its horizon). A tilted perspective camera makes rows shrink towards the horizon and
  * columns converge, as on Griflan; tiles fade out as they turn away from the camera. Each project = one cluster of 6 tiles (2 rows × 3).
- * Every project appears twice, half a period apart, so duplicates never sit together.
+ * The project block repeats (shifted sideways) so the wall is endless and duplicates never sit together.
  *
  * Browse: drag with inertia, wheel / shift+wheel, arrow keys, slow drift when idle.
  * Focus: click a cluster → the camera flies in until it fills the view; wheel / arrows
@@ -57,14 +57,16 @@ const PATTERNS = [
 ];
 const CLUSTER_W = ROW_W + GAP * 2;
 const CLUSTER_H = TILE_H * 2 + GAP;
-/** Cylinder radius: smaller = stronger roll-off towards the horizon (Griflan-like). */
+/** Globe radii. RADIUS: forward roll-off towards the horizon. RADIUS_X: sideways
+    fall-off, so clusters at the left/right edges tilt away and fade like on a ball. */
 const RADIUS = 2625;
+const RADIUS_X = 9000;
 /** Wheel / keyboard speed: world units per CSS pixel. */
 const WORLD_PER_PX = 1.6;
 const FOV = 48;
 /** Browse pose, relative to the surface point under the view (top of the curve):
     camera height, z offset, pitch in degrees. Tuned so the horizon sits near the top. */
-const BROWSE = { h: 1050, z: 0, pitch: 63 };
+const BROWSE = { h: 1050, z: 0, pitch: 66 };
 const GRID_X = CELL_W / 5;
 const GRID_Y = CELL_H / 4;
 
@@ -74,16 +76,21 @@ const CELL_PX_H = 344;
 
 const SPHERE = /* glsl */ `
   uniform float uR;
+  uniform float uRx;
   uniform vec3 uCam;
-  // Plane y rolls forward over a cylinder whose top is at the origin.
+  // Globe surface with its top at the origin: x bends down sideways (radius uRx),
+  // then everything rolls forward over radius uR. Equal radii = a true sphere.
   vec3 sphere(vec2 p) {
     float a = p.y / uR;
-    return vec3(p.x, uR * cos(a) - uR, -uR * sin(a));
+    float b = p.x / uRx;
+    float r = uR + uRx * (cos(b) - 1.0);
+    return vec3(uRx * sin(b), r * cos(a) - uR, -r * sin(a));
   }
-  // 1 when the surface faces the camera, 0 at grazing angles / beyond the horizon.
+  // 1 when the surface faces the camera, 0 at grazing angles / beyond the horizon or edge.
   float facing(vec2 p, vec3 s) {
     float a = p.y / uR;
-    vec3 n = vec3(0.0, cos(a), -sin(a));
+    float b = p.x / uRx;
+    vec3 n = vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a));
     return dot(n, normalize(uCam - s));
   }
 `;
@@ -105,11 +112,17 @@ const TILE_VERT = /* glsl */ `
     c = mod(c + 0.5 * uPeriod, uPeriod) - 0.5 * uPeriod;
     vec2 p = c + position.xy * iSize;
     vec3 s = sphere(p);
-    float fade = smoothstep(0.02, 0.32, facing(p, s));
+    // Fade towards the horizon / sides (Griflan: far rows dissolve into the background),
+    // and hide the wrap-around seam half a period away.
+    float fade = smoothstep(0.0, 0.14, facing(p, s));
+    fade *= 1.0 - smoothstep(0.36 * uPeriod.x, 0.47 * uPeriod.x, abs(c.x));
     float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
     vAlpha = fade * mix(1.0, mix(0.1, 1.0, isFocus), uFocusMix);
     vUv = mix(iUv.xy, iUv.zw, uv);
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
+    // Clusters dissolve towards the left/right edges of the view, as on Griflan.
+    float ex = abs(gl_Position.x / gl_Position.w);
+    vAlpha *= mix(1.0 - smoothstep(0.7, 1.08, ex), 1.0, uFocusMix);
   }
 `;
 
@@ -132,7 +145,7 @@ const GRID_VERT = /* glsl */ `
     vec2 p = position.xy;
     vec3 s = sphere(p);
     vWorld = p + uOffset;
-    vFade = smoothstep(0.0, 0.4, facing(p, s));
+    vFade = smoothstep(0.0, 0.35, facing(p, s));
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
   }
 `;
@@ -172,11 +185,14 @@ export function createGlobe(o: Options) {
   const { canvas, projects, colors } = o;
   const n = projects.length;
   const rowsHalf = Math.max(1, Math.ceil(n / COLS));
-  const ROWS = rowsHalf * 2;
+  // Repeat the project block often enough that the vertical wrap seam stays far behind
+  // the horizon (otherwise the farthest visible row jumps behind the camera).
+  const COPIES = Math.max(2, Math.ceil(10 / rowsHalf));
+  const ROWS = rowsHalf * COPIES;
   const PW = COLS * CELL_W;
   const PH = ROWS * CELL_H;
 
-  // Slots: first copy fills the top half, second copy sits half a period away.
+  // Slots: each copy of the block is shifted sideways so duplicates never line up.
   const slots: Slot[] = [];
   projects.forEach((_, k) => {
     const c = k % COLS;
@@ -185,8 +201,10 @@ export function createGlobe(o: Options) {
       cx: col * CELL_W + CELL_W / 2,
       cy: -(row * CELL_H + CELL_H / 2),
     });
-    slots.push({ project: k, ...at(c, r) });
-    slots.push({ project: k, ...at((c + COLS / 2) % COLS, r + rowsHalf) });
+    for (let copy = 0; copy < COPIES; copy++) {
+      const shift = (copy * (COLS / 2) + Math.floor(copy / 2)) % COLS;
+      slots.push({ project: k, ...at((c + shift) % COLS, r + copy * rowsHalf) });
+    }
   });
 
   // ---- renderer ----
@@ -390,6 +408,7 @@ export function createGlobe(o: Options) {
 
   const uniforms = {
     uR: { value: RADIUS },
+    uRx: { value: RADIUS_X },
     uCam: { value: new THREE.Vector3() },
     uOffset: { value: new THREE.Vector2() },
     uPeriod: { value: new THREE.Vector2(PW, PH) },
@@ -412,6 +431,7 @@ export function createGlobe(o: Options) {
   const gridMat = new THREE.ShaderMaterial({
     uniforms: {
       uR: uniforms.uR,
+      uRx: uniforms.uRx,
       uCam: uniforms.uCam,
       uOffset: uniforms.uOffset,
       uFocusMix: uniforms.uFocusMix,
@@ -425,7 +445,7 @@ export function createGlobe(o: Options) {
     depthWrite: false,
     depthTest: false,
   });
-  const gridGeo = new THREE.PlaneGeometry(18000, RADIUS * 2.4, 240, 200);
+  const gridGeo = new THREE.PlaneGeometry(RADIUS_X * Math.PI, RADIUS * 2.4, 240, 200);
   gridGeo.translate(0, RADIUS * 0.6, 0);
   const grid = new THREE.Mesh(gridGeo, gridMat);
   grid.frustumCulled = false;
@@ -482,17 +502,37 @@ export function createGlobe(o: Options) {
     ndc.set((px / width) * 2 - 1, -(py / height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const { origin: o, direction: d } = raycaster.ray;
-    const oy = o.y + RADIUS;
-    const A = d.y * d.y + d.z * d.z;
-    const B = 2 * (oy * d.y + o.z * d.z);
-    const C = oy * oy + o.z * o.z - RADIUS * RADIUS;
-    const disc = B * B - 4 * A * C;
-    if (A === 0 || disc < 0) return null;
-    const t = (-B - Math.sqrt(disc)) / (2 * A);
-    if (t < 0) return null;
-    const y = o.y + t * d.y;
-    const z = o.z + t * d.z;
-    return { x: o.x + t * d.x, y: Math.atan2(-z, y + RADIUS) * RADIUS };
+    // Height of a world point above the globe surface (negative = below).
+    const above = (t: number) => {
+      const x = o.x + t * d.x;
+      const y = o.y + t * d.y + RADIUS;
+      const z = o.z + t * d.z;
+      const sb = Math.max(-1, Math.min(1, x / RADIUS_X));
+      return Math.hypot(y, z) - RADIUS - RADIUS_X * (Math.sqrt(1 - sb * sb) - 1);
+    };
+    // March along the ray to the first crossing, then bisect.
+    let t0 = 0;
+    let t1 = 0;
+    const far = RADIUS * 4;
+    const stepT = far / 160;
+    for (let t = stepT; t <= far; t += stepT) {
+      if (above(t) < 0) {
+        t0 = t - stepT;
+        t1 = t;
+        break;
+      }
+    }
+    if (!t1) return null;
+    for (let i = 0; i < 24; i++) {
+      const tm = (t0 + t1) / 2;
+      if (above(tm) > 0) t0 = tm;
+      else t1 = tm;
+    }
+    const x = o.x + t1 * d.x;
+    const y = o.y + t1 * d.y;
+    const z = o.z + t1 * d.z;
+    const b = Math.asin(Math.max(-1, Math.min(1, x / RADIUS_X)));
+    return { x: b * RADIUS_X, y: Math.atan2(-z, y + RADIUS) * RADIUS };
   }
 
   function pick(px: number, py: number) {
@@ -651,7 +691,7 @@ export function createGlobe(o: Options) {
   ro.observe(canvas);
   resize();
   // Start with the first cluster just below the middle of the view, like Griflan.
-  const start = planeAt(width / 2, height * 0.68);
+  const start = planeAt(width / 2, height * 0.86);
   if (start) off.set(slots[0].cx - start.x, slots[0].cy - start.y);
 
   // ---- loop ----

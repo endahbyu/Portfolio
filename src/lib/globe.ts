@@ -42,29 +42,39 @@ interface Options {
 }
 
 // ---- layout (world units) ----
-const CELL_W = 680;
-const CELL_H = 560;
+// Everything snaps to the globe grid (like Griflan): a tile fills whole grid cells,
+// inset by GAP so the grid lines stay visible between tiles.
+const GRID_X = 120;
+const GRID_Y = 140;
+const TILE_H = GRID_Y;
+const GAP = 8;
+/** Cluster = 4 cells wide × 2 rows; cluster pitch = 6 × 4 cells (2-cell gaps). */
+const CLUSTER_UNITS = 4;
+const CELL_W = GRID_X * 6;
+const CELL_H = GRID_Y * 4;
 const COLS = 6;
-const TILE_H = 140;
-const GAP = 6;
-const ROW_W = 440;
-/** Row width patterns (each row sums to ROW_W); a project picks one by index. */
+/** Tile widths in grid cells per row (each row sums to CLUSTER_UNITS); picked by project index. */
 const PATTERNS = [
-  [[190, 120, 130], [120, 110, 210]],
-  [[150, 150, 140], [200, 120, 120]],
-  [[120, 200, 120], [140, 140, 160]],
-  [[210, 120, 110], [110, 210, 120]],
+  [[2, 1, 1], [1, 1, 2]],
+  [[1, 2, 1], [2, 1, 1]],
+  [[1, 1, 2], [1, 2, 1]],
+  [[2, 1, 1], [1, 2, 1]],
 ];
-const CLUSTER_W = ROW_W + GAP * 2;
-const CLUSTER_H = TILE_H * 2 + GAP;
+const CLUSTER_W = CLUSTER_UNITS * GRID_X;
+const CLUSTER_H = TILE_H * 2;
 /** Globe radii. RADIUS: forward roll-off towards the horizon. RADIUS_X: sideways
     fall-off, so clusters at the left/right edges tilt away and fade like on a ball. */
 const RADIUS = 2625;
 const RADIUS_X = 16000;
-/** Latitude (rad) of the point under the camera on a globe whose pole lies beyond the
-    horizon. Columns follow meridians, so they converge towards the pole: far rows pull
-    in towards the middle and the globe narrows like a cone (Griflan). 0 = no cone. */
-const LAT0 = 0.6;
+/** Sideways radius at the horizon. Rows bend round ever tighter towards the far edge,
+    so the far rows wrap away and fade at their ends: the globe narrows like a cone. */
+const RADIUS_X_FAR = 1100;
+/** Meridian convergence: latitude (rad) under the camera, pole beyond the horizon.
+    Kept mild so far rows are not crowded with clusters. */
+const LAT0 = 0.4;
+/** Forward angles (rad) over which the sideways radius tightens: rows before RHO_A0 stay flat. */
+const RHO_A0 = 0.38;
+const RHO_A1 = 0.9;
 /** The wall repeats sideways too, so the narrowed far rows never reveal the wrap seam. */
 const HCOPIES = 3;
 /** Wheel / keyboard speed: world units per CSS pixel. */
@@ -73,34 +83,45 @@ const FOV = 48;
 /** Browse pose, relative to the surface point under the view (top of the curve):
     camera height, z offset, pitch in degrees. Tuned so the horizon sits near the top. */
 const BROWSE = { h: 1050, z: 0, pitch: 66 };
-const GRID_X = CELL_W / 5;
-const GRID_Y = CELL_H / 4;
 
 // ---- atlas ----
-const CELL_PX_W = 512;
+const CELL_PX_W = 640;
 const CELL_PX_H = 344;
 
 const SPHERE = /* glsl */ `
+  #define RHO_A0 ${RHO_A0.toFixed(3)}
+  #define RHO_A1 ${RHO_A1.toFixed(3)}
   uniform float uR;
   uniform float uRx;
+  uniform float uRxFar;
   uniform float uLat0;
   uniform vec3 uCam;
   // Meridian convergence: sideways scale shrinks towards the pole like cos(latitude).
   float kx(float a) {
     return max(cos(uLat0 + a), 0.0) / cos(uLat0);
   }
+  // Sideways radius: nearly flat close by, tight near the horizon (cone silhouette).
+  float rho(float a) {
+    return mix(uRx, uRxFar, smoothstep(RHO_A0, RHO_A1, a));
+  }
+  // Angle round the row's circle.
+  float phiOf(vec2 p) {
+    float a = p.y / uR;
+    return p.x * kx(a) / rho(a);
+  }
   // Globe surface with its top at the origin: x bends down sideways (radius uRx),
   // then everything rolls forward over radius uR. Equal radii = a true sphere.
   vec3 sphere(vec2 p) {
     float a = p.y / uR;
-    float b = p.x * kx(a) / uRx;
-    float r = uR + uRx * (cos(b) - 1.0);
-    return vec3(uRx * sin(b), r * cos(a) - uR, -r * sin(a));
+    float rr = rho(a);
+    float b = p.x * kx(a) / rr;
+    float r = uR + rr * (cos(b) - 1.0);
+    return vec3(rr * sin(b), r * cos(a) - uR, -r * sin(a));
   }
   // 1 when the surface faces the camera, 0 at grazing angles / beyond the horizon or edge.
   float facing(vec2 p, vec3 s) {
     float a = p.y / uR;
-    float b = p.x * kx(a) / uRx;
+    float b = phiOf(p);
     vec3 n = vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a));
     return dot(n, normalize(uCam - s));
   }
@@ -127,6 +148,7 @@ const TILE_VERT = /* glsl */ `
     // and hide the wrap-around seam half a period away.
     float fade = smoothstep(0.0, 0.14, facing(p, s));
     fade *= 1.0 - smoothstep(0.36 * uPeriod.x, 0.47 * uPeriod.x, abs(c.x));
+    fade *= 1.0 - smoothstep(0.95, 1.4, abs(phiOf(p)));
     float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
     vAlpha = fade * mix(1.0, mix(0.1, 1.0, isFocus), uFocusMix);
     vUv = mix(iUv.xy, iUv.zw, uv);
@@ -156,7 +178,7 @@ const GRID_VERT = /* glsl */ `
     vec2 p = position.xy;
     vec3 s = sphere(p);
     vWorld = p + uOffset;
-    vFade = smoothstep(0.0, 0.35, facing(p, s));
+    vFade = smoothstep(0.0, 0.35, facing(p, s)) * (1.0 - smoothstep(0.95, 1.4, abs(phiOf(p))));
     gl_Position = projectionMatrix * viewMatrix * vec4(s, 1.0);
   }
 `;
@@ -183,6 +205,11 @@ const GRID_FRAG = /* glsl */ `
   }
 `;
 
+/** JS twin of the shader's rho(): sideways radius at forward angle a. */
+const rho = (a: number) => {
+  const t = Math.min(1, Math.max(0, (a - RHO_A0) / (RHO_A1 - RHO_A0)));
+  return RADIUS_X + (RADIUS_X_FAR - RADIUS_X) * t * t * (3 - 2 * t);
+};
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const wrap = (v: number, p: number) => ((((v + p / 2) % p) + p) % p) - p / 2;
 
@@ -246,8 +273,8 @@ export function createGlobe(o: Options) {
 
   const tileRect = (p: number, t: number) => {
     const i = p * 6 + t;
-    const w = PATTERNS[p % PATTERNS.length][t < 3 ? 0 : 1][t % 3];
-    const aspect = w / TILE_H;
+    const w = PATTERNS[p % PATTERNS.length][t < 3 ? 0 : 1][t % 3] * GRID_X - GAP;
+    const aspect = w / (TILE_H - GAP);
     const pw = Math.min(CELL_PX_W, Math.round(CELL_PX_H * aspect));
     const x = (i % perRow) * CELL_PX_W;
     const y = Math.floor(i / perRow) * CELL_PX_H;
@@ -392,12 +419,13 @@ export function createGlobe(o: Options) {
     const pat = PATTERNS[s.project % PATTERNS.length];
     for (let row = 0; row < 2; row++) {
       let x = s.cx - CLUSTER_W / 2;
-      const y = s.cy + (row === 0 ? 1 : -1) * (TILE_H / 2 + GAP / 2);
-      pat[row].forEach((w, col) => {
+      const y = s.cy + (row === 0 ? 1 : -1) * (TILE_H / 2);
+      pat[row].forEach((units, col) => {
+        const w = units * GRID_X;
         const t = row * 3 + col;
         const r = tileRect(s.project, t);
         aCenter.set([x + w / 2, y], k * 2);
-        aSize.set([w, TILE_H], k * 2);
+        aSize.set([w - GAP, TILE_H - GAP], k * 2);
         aUv.set(
           [
             r.x / atlas.width,
@@ -408,7 +436,7 @@ export function createGlobe(o: Options) {
           k * 4,
         );
         aProject[k] = s.project;
-        x += w + GAP;
+        x += w;
         k++;
       });
     }
@@ -422,6 +450,7 @@ export function createGlobe(o: Options) {
   const uniforms = {
     uR: { value: RADIUS },
     uRx: { value: RADIUS_X },
+    uRxFar: { value: RADIUS_X_FAR },
     uLat0: { value: LAT0 },
     uCam: { value: new THREE.Vector3() },
     uOffset: { value: new THREE.Vector2() },
@@ -446,6 +475,7 @@ export function createGlobe(o: Options) {
     uniforms: {
       uR: uniforms.uR,
       uRx: uniforms.uRx,
+      uRxFar: uniforms.uRxFar,
       uLat0: uniforms.uLat0,
       uCam: uniforms.uCam,
       uOffset: uniforms.uOffset,
@@ -522,8 +552,9 @@ export function createGlobe(o: Options) {
       const x = o.x + t * d.x;
       const y = o.y + t * d.y + RADIUS;
       const z = o.z + t * d.z;
-      const sb = Math.max(-1, Math.min(1, x / RADIUS_X));
-      return Math.hypot(y, z) - RADIUS - RADIUS_X * (Math.sqrt(1 - sb * sb) - 1);
+      const rr = rho(Math.atan2(-z, y));
+      const sb = Math.max(-1, Math.min(1, x / rr));
+      return Math.hypot(y, z) - RADIUS - rr * (Math.sqrt(1 - sb * sb) - 1);
     };
     // March along the ray to the first crossing, then bisect.
     let t0 = 0;
@@ -546,10 +577,11 @@ export function createGlobe(o: Options) {
     const x = o.x + t1 * d.x;
     const y = o.y + t1 * d.y;
     const z = o.z + t1 * d.z;
-    const b = Math.asin(Math.max(-1, Math.min(1, x / RADIUS_X)));
     const a = Math.atan2(-z, y + RADIUS);
+    const rr = rho(a);
+    const b = Math.asin(Math.max(-1, Math.min(1, x / rr)));
     const k = Math.max(Math.cos(LAT0 + a), 1e-3) / Math.cos(LAT0);
-    return { x: (b * RADIUS_X) / k, y: a * RADIUS };
+    return { x: (b * rr) / k, y: a * RADIUS };
   }
 
   function pick(px: number, py: number) {

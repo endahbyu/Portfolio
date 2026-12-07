@@ -99,6 +99,9 @@ const SPHERE = /* glsl */ `
   uniform float uRxFar;
   uniform float uLat0;
   uniform vec3 uCam;
+  // 0 = globe, 1 = flat tangent plane at the view centre (focus mode lays the surface
+  // flat, so the focused cluster is a true rectangle like the slider's plane).
+  uniform float uFlat;
   // Meridian convergence: sideways scale shrinks towards the pole like cos(latitude).
   float kx(float a) {
     return max(cos(uLat0 + a), 0.0) / cos(uLat0);
@@ -124,7 +127,7 @@ const SPHERE = /* glsl */ `
   vec3 surfNormal(vec2 p) {
     float a = p.y / uR;
     float b = phiOf(p);
-    return vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a));
+    return normalize(mix(vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a)), vec3(0.0, 1.0, 0.0), uFlat));
   }
   // Globe surface with its top at the origin: x bends down sideways (radius uRx),
   // then everything rolls forward over radius uR. Equal radii = a true sphere.
@@ -133,14 +136,11 @@ const SPHERE = /* glsl */ `
     float rr = rho(a);
     float b = p.x * kx(a) / rr;
     float r = uR + rr * (cos(b) - 1.0);
-    return vec3(rr * sin(b), r * cos(a) - uR, -r * sin(a));
+    return mix(vec3(rr * sin(b), r * cos(a) - uR, -r * sin(a)), vec3(p.x, 0.0, -p.y), uFlat);
   }
   // 1 when the surface faces the camera, 0 at grazing angles / beyond the horizon or edge.
   float facing(vec2 p, vec3 s) {
-    float a = p.y / uR;
-    float b = phiOf(p);
-    vec3 n = vec3(sin(b), cos(b) * cos(a), -cos(b) * sin(a));
-    return dot(n, normalize(uCam - s));
+    return dot(surfNormal(p), normalize(uCam - s));
   }
 `;
 
@@ -158,13 +158,13 @@ const TILE_VERT = /* glsl */ `
   uniform float uBend;
   uniform float uFrom;
   uniform vec4 uFromUv[6];
-  uniform vec4 uFromLocal[6];
-  uniform float uMorph;
+  uniform float uRoll;
   varying vec2 vUv;
   varying vec2 vLocal;
   varying vec4 vOwn;
   varying vec4 vFrom;
   varying float vWipe;
+  varying float vRoll;
   varying float vAlpha;
   ${SPHERE}
   void main() {
@@ -172,29 +172,35 @@ const TILE_VERT = /* glsl */ `
     c = mod(c + 0.5 * uPeriod, uPeriod) - 0.5 * uPeriod;
     float isFocus = 1.0 - step(0.5, abs(iProject - uFocus));
     float isStep = isFocus * step(0.0, uFrom);
-    // Tile rect inside its cluster (0..1). While stepping, the focused cluster morphs
-    // from the previous project's layout to its own, so the cluster never moves.
-    vec4 rect = mix(iLocal, mix(uFromLocal[int(iTile + 0.5)], iLocal, uMorph), isStep);
+    // Roll focus (the slider): the focused cluster is drawn as ONE plane (tile 0 grows to
+    // the whole cluster, tiles 1-5 collapse) textured with the composed cluster image,
+    // so its content can scroll vertically through the frame like the attached slider.
+    float isFirst = 1.0 - step(0.5, iTile);
+    float roll = isFocus * uRoll;
+    vec4 rect = mix(iLocal, vec4(0.0, 0.0, 1.0, 1.0), roll * isFirst);
     vec2 clusterSize = vec2(${CLUSTER_W.toFixed(1)}, ${CLUSTER_H.toFixed(1)});
     vec2 cc = c - (iLocal.xy + iLocal.zw * 0.5 - 0.5) * clusterSize;
-    vec2 size = mix(iSize, rect.zw * clusterSize - ${GAP.toFixed(1)}, isStep);
+    vec2 size = mix(iSize, (clusterSize - ${GAP.toFixed(1)}) * isFirst, roll);
     vec2 p = cc + (rect.xy + rect.zw * 0.5 - 0.5) * clusterSize + position.xy * size;
-    // Slight scale pulse with the cushion (the slider grows ~6% at full intensity).
-    p = cc + (p - cc) * (1.0 + 0.06 * uBend * isFocus);
+    // Scale with the cushion, signed like the slider: scrolling down grows it (+10%),
+    // scrolling up shrinks it.
+    p = cc + (p - cc) * (1.0 + 0.1 * uBend * isFocus);
     vec3 s = sphere(p);
     // Fade towards the horizon / sides (Griflan: far rows dissolve into the background),
     // and hide the wrap-around seam half a period away.
     float fade = smoothstep(0.0, 0.14, facing(p, s));
     fade *= 1.0 - smoothstep(0.36 * uPeriod.x, 0.47 * uPeriod.x, abs(c.x));
     fade *= 1.0 - smoothstep(0.95, 1.4, abs(phiOf(p)));
-    vAlpha = fade * mix(1.0, mix(0.1, 1.0, isFocus), uFocusMix);
+    vAlpha = fade * mix(1.0, mix(0.1 * (1.0 - uRoll), 1.0, isFocus), uFocusMix);
+    vAlpha *= 1.0 - roll * (1.0 - isFirst);
+    vRoll = roll * isFirst;
     vUv = mix(iUv.xy, iUv.zw, uv);
     vLocal = uv;
     vOwn = iUv;
     vFrom = uFromUv[int(iTile + 0.5)];
     vWipe = isStep;
-    // Pillow bend while the focused cluster is in motion: the whole cluster bulges
-    // towards the camera, strongest in its middle (one continuous cushion across tiles).
+    // Pillow bend while the focused cluster is in motion (the slider's vertex shader):
+    // positive bulges towards the camera, negative bows away from it.
     vec2 cu = rect.xy + uv * rect.zw;
     float cushion = sin(cu.y * 3.14159) * 0.5 + sin(cu.x * 3.14159) * 0.2;
     s += surfNormal(p) * cushion * uBend * isFocus * ${(CLUSTER_W * 0.12).toFixed(1)};
@@ -208,13 +214,29 @@ const TILE_FRAG = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform float uWipe;
   uniform float uDir;
+  uniform sampler2D uCur;
+  uniform sampler2D uNext;
+  uniform float uRollPos;
   varying vec2 vUv;
   varying vec2 vLocal;
   varying vec4 vOwn;
   varying vec4 vFrom;
   varying float vWipe;
+  varying float vRoll;
   varying float vAlpha;
   void main() {
+    if (vRoll > 0.5) {
+      // The slider's fragment shader, as is: below the scroll line the next cluster,
+      // above it the current one, both shifted by the scroll position. No fades.
+      float f = uRollPos;
+      float y = vLocal.y;
+      vec4 t = y < f
+        ? texture2D(uNext, vec2(vLocal.x, mod(y + 1.0 - f, 1.0)))
+        : texture2D(uCur, vec2(vLocal.x, mod(y - f, 1.0)));
+      // Textures are premultiplied (transparent gaps between tiles filter cleanly).
+      gl_FragColor = vec4(t.a > 0.0 ? t.rgb / t.a : vec3(0.0), t.a * vAlpha);
+      return;
+    }
     vec2 uv = vUv;
     // Project step: the previous project's tile rolls up and out while the new one
     // rolls in from below (a vertical wipe through each tile).
@@ -357,103 +379,108 @@ export function createGlobe(o: Options) {
   const font = (px: number, mono = false, weight = 400) =>
     `${weight} ${px}px ${mono ? '"Geist Mono Variable", ui-monospace, monospace' : '"Geist Variable", system-ui, sans-serif'}`;
 
-  function drawPlaceholder(p: number, t: number) {
-    const r = tileRect(p, t);
+  type Box = { x: number; y: number; w: number; h: number };
+
+  /** Draws a tile into any canvas: content is laid out at atlas scale (CELL_PX_H tall)
+      and scaled to the box, so the composed focus clusters get crisper copies. */
+  function drawPlaceholder(p: number, t: number, g = ctx, box: Box = tileRect(p, t)) {
+    const sc = box.h / CELL_PX_H;
+    const r = { x: 0, y: 0, w: box.w / sc, h: CELL_PX_H };
     const pr = projects[p];
     const palette = colors.tiles;
     const bg = palette[(p + t) % palette.length];
     const dark = bg === colors.text;
     const fg = dark ? colors.textInverse : colors.text;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(r.x, r.y, r.w, r.h);
-    ctx.clip();
-    ctx.fillStyle = bg;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = fg;
-    ctx.strokeStyle = fg;
+    g.save();
+    g.translate(box.x, box.y);
+    g.scale(sc, sc);
+    g.beginPath();
+    g.rect(r.x, r.y, r.w, r.h);
+    g.clip();
+    g.fillStyle = bg;
+    g.fillRect(r.x, r.y, r.w, r.h);
+    g.fillStyle = fg;
+    g.strokeStyle = fg;
     const pad = 22;
     switch (t) {
       case 0: {
-        ctx.font = font(52, false, 500);
-        wrapText(pr.title, r.x + pad, r.y + pad + 46, r.w - pad * 2, 56);
-        ctx.font = font(20, true);
-        ctx.fillText(`${pr.label.toUpperCase()} · ${pr.year}`, r.x + pad, r.y + r.h - pad);
+        g.font = font(52, false, 500);
+        wrapText(g, pr.title, r.x + pad, r.y + pad + 46, r.w - pad * 2, 56);
+        g.font = font(20, true);
+        g.fillText(`${pr.label.toUpperCase()} · ${pr.year}`, r.x + pad, r.y + r.h - pad);
         break;
       }
       case 1: {
-        ctx.globalAlpha = 0.85;
-        ctx.beginPath();
-        ctx.arc(r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h) * 0.32, 0, Math.PI * 2);
-        ctx.fill();
+        g.globalAlpha = 0.85;
+        g.beginPath();
+        g.arc(r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h) * 0.32, 0, Math.PI * 2);
+        g.fill();
         break;
       }
       case 2:
       case 5: {
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = 0.5;
+        g.lineWidth = 2;
+        g.globalAlpha = 0.5;
         for (let k = 0; k < 6; k++) {
           const y = r.y + pad + 20 + k * 44;
-          ctx.fillRect(r.x + pad, y, (r.w - pad * 2) * (0.35 + ((k * 37 + p * 13) % 60) / 100), 14);
+          g.fillRect(r.x + pad, y, (r.w - pad * 2) * (0.35 + ((k * 37 + p * 13) % 60) / 100), 14);
         }
         break;
       }
       case 3: {
-        ctx.font = font(20, true);
-        ctx.fillText(pr.tags.slice(0, 3).join(' · ').toUpperCase(), r.x + pad, r.y + pad + 12);
-        ctx.font = font(84, false, 500);
-        ctx.fillText(String(pr.year), r.x + pad, r.y + r.h - pad);
+        g.font = font(20, true);
+        g.fillText(pr.tags.slice(0, 3).join(' · ').toUpperCase(), r.x + pad, r.y + pad + 12);
+        g.font = font(84, false, 500);
+        g.fillText(String(pr.year), r.x + pad, r.y + r.h - pad);
         break;
       }
       default: {
-        ctx.lineWidth = 1.5;
-        ctx.globalAlpha = 0.45;
+        g.lineWidth = 1.5;
+        g.globalAlpha = 0.45;
         for (let x = r.x; x < r.x + r.w; x += 32) {
-          ctx.beginPath();
-          ctx.moveTo(x + 0.5, r.y);
-          ctx.lineTo(x + 0.5, r.y + r.h);
-          ctx.stroke();
+          g.beginPath();
+          g.moveTo(x + 0.5, r.y);
+          g.lineTo(x + 0.5, r.y + r.h);
+          g.stroke();
         }
         for (let y = r.y; y < r.y + r.h; y += 32) {
-          ctx.beginPath();
-          ctx.moveTo(r.x, y + 0.5);
-          ctx.lineTo(r.x + r.w, y + 0.5);
-          ctx.stroke();
+          g.beginPath();
+          g.moveTo(r.x, y + 0.5);
+          g.lineTo(r.x + r.w, y + 0.5);
+          g.stroke();
         }
       }
     }
-    ctx.restore();
+    g.restore();
   }
 
-  function wrapText(text: string, x: number, y: number, max: number, lh: number) {
+  function wrapText(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
     const words = text.split(' ');
     let line = '';
     for (const w of words) {
       const test = line ? `${line} ${w}` : w;
-      if (ctx.measureText(test).width > max && line) {
-        ctx.fillText(line, x, y);
+      if (g.measureText(test).width > max && line) {
+        g.fillText(line, x, y);
         line = w;
         y += lh;
       } else line = test;
     }
-    ctx.fillText(line, x, y);
+    g.fillText(line, x, y);
   }
 
-  function drawImage(p: number, t: number, img: HTMLImageElement) {
-    const r = tileRect(p, t);
+  function drawImage(p: number, t: number, img: HTMLImageElement, g = ctx, r: Box = tileRect(p, t)) {
     const s = Math.max(r.w / img.naturalWidth, r.h / img.naturalHeight);
     const w = img.naturalWidth * s;
     const h = img.naturalHeight * s;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(r.x, r.y, r.w, r.h);
-    ctx.clip();
-    ctx.drawImage(img, r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
-    ctx.restore();
-    texture.needsUpdate = true;
-    requestRender();
+    g.save();
+    g.beginPath();
+    g.rect(r.x, r.y, r.w, r.h);
+    g.clip();
+    g.drawImage(img, r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
+    g.restore();
   }
 
+  const images: (HTMLImageElement | null)[][] = projects.map(() => Array(6).fill(null));
   projects.forEach((pr, p) => {
     for (let t = 0; t < 6; t++) {
       drawPlaceholder(p, t);
@@ -461,7 +488,13 @@ export function createGlobe(o: Options) {
       if (src) {
         const img = new Image();
         img.decoding = 'async';
-        img.onload = () => drawImage(p, t, img);
+        img.onload = () => {
+          images[p][t] = img;
+          drawImage(p, t, img);
+          texture.needsUpdate = true;
+          recompose(p);
+          requestRender();
+        };
         img.src = src;
       }
     }
@@ -473,6 +506,7 @@ export function createGlobe(o: Options) {
       for (let t = 0; t < 6; t++) if (!pr.images.length) drawPlaceholder(p, t);
     });
     texture.needsUpdate = true;
+    rollTex.forEach((r) => r.project >= 0 && compose(r, r.project));
     requestRender();
   });
 
@@ -484,6 +518,54 @@ export function createGlobe(o: Options) {
     return [x0, row === 0 ? 0.5 : 0, units[t % 3] / CLUSTER_UNITS, 0.5];
   };
 
+  // ---- composed clusters for roll focus (two canvases: current + next) ----
+  const CL_PX_W = 1800;
+  const clK = CL_PX_W / (CLUSTER_W - GAP);
+  const CL_PX_H = Math.round((CLUSTER_H - GAP) * clK);
+  const rollTex = [0, 1].map(() => {
+    const c = document.createElement('canvas');
+    c.width = CL_PX_W;
+    c.height = CL_PX_H;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.premultiplyAlpha = true;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return { g: c.getContext('2d')!, tex, project: -1 };
+  });
+
+  function compose(r: (typeof rollTex)[number], p: number) {
+    r.project = p;
+    r.g.clearRect(0, 0, CL_PX_W, CL_PX_H);
+    for (let t = 0; t < 6; t++) {
+      const [x0, y0, w, h] = localRect(p, t);
+      const box = {
+        x: x0 * CLUSTER_W * clK,
+        y: (1 - y0 - h) * CLUSTER_H * clK,
+        w: (w * CLUSTER_W - GAP) * clK,
+        h: (h * CLUSTER_H - GAP) * clK,
+      };
+      drawPlaceholder(p, t, r.g, box);
+      const img = images[p]?.[t];
+      if (img) drawImage(p, t, img, r.g, box);
+    }
+    r.tex.needsUpdate = true;
+  }
+
+  function recompose(p: number) {
+    rollTex.forEach((r) => r.project === p && compose(r, p));
+  }
+
+  /** Texture showing project p, reusing a canvas that already has it. */
+  function texFor(p: number, keep: number) {
+    const hit = rollTex.find((r) => r.project === p);
+    if (hit) return hit.tex;
+    const free = rollTex.find((r) => r.project !== keep) ?? rollTex[0];
+    compose(free, p);
+    return free.tex;
+  }
+
   /** Atlas rect of a project's tile as [u0, v0, u1, v1]. */
   const atlasUv = (p: number, t: number) => {
     const r = tileRect(p, t);
@@ -493,7 +575,8 @@ export function createGlobe(o: Options) {
   // ---- tiles (one instanced mesh) ----
   const count = slots.length * 6;
   const geo = new THREE.InstancedBufferGeometry();
-  const base = new THREE.PlaneGeometry(1, 1, 6, 3);
+  // Enough segments for the single-plane cushion in roll focus (the slider uses 32×32).
+  const base = new THREE.PlaneGeometry(1, 1, 24, 12);
   geo.index = base.index;
   geo.setAttribute('position', base.getAttribute('position'));
   geo.setAttribute('uv', base.getAttribute('uv'));
@@ -539,6 +622,7 @@ export function createGlobe(o: Options) {
     uRx: { value: RADIUS_X },
     uRxFar: { value: RADIUS_X_FAR },
     uLat0: { value: LAT0 },
+    uFlat: { value: 0 },
     uCam: { value: new THREE.Vector3() },
     uOffset: { value: new THREE.Vector2() },
     uPeriod: { value: new THREE.Vector2(PW, PH) },
@@ -548,9 +632,11 @@ export function createGlobe(o: Options) {
     uWipe: { value: 1 },
     uFrom: { value: -1 },
     uFromUv: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
-    uFromLocal: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
-    uMorph: { value: 1 },
     uDir: { value: 1 },
+    uRoll: { value: 0 },
+    uRollPos: { value: 0 },
+    uCur: { value: rollTex[0].tex },
+    uNext: { value: rollTex[1].tex },
     uAtlas: { value: texture },
   };
   const tileMat = new THREE.ShaderMaterial({
@@ -571,6 +657,7 @@ export function createGlobe(o: Options) {
       uRx: uniforms.uRx,
       uRxFar: uniforms.uRxFar,
       uLat0: uniforms.uLat0,
+      uFlat: uniforms.uFlat,
       uCam: uniforms.uCam,
       uOffset: uniforms.uOffset,
       uFocusMix: uniforms.uFocusMix,
@@ -623,7 +710,8 @@ export function createGlobe(o: Options) {
   function pose(m: number) {
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const aspect = width / height;
-    const d = Math.max(CLUSTER_W / (0.78 * aspect * 2 * t), CLUSTER_H / (0.66 * 2 * t));
+    // Focused cluster fills ~88% of the width or ~76% of the height, whichever comes first.
+    const d = Math.max(CLUSTER_W / (0.88 * aspect * 2 * t), CLUSTER_H / (0.76 * 2 * t));
     const L = THREE.MathUtils.lerp;
     const pr = THREE.MathUtils.degToRad(BROWSE.pitch);
     const by = BROWSE.h - Math.sin(pr) * 1000;
@@ -642,13 +730,15 @@ export function createGlobe(o: Options) {
     raycaster.setFromCamera(ndc, camera);
     const { origin: o, direction: d } = raycaster.ray;
     // Height of a world point above the globe surface (negative = below).
+    const fl = uniforms.uFlat.value;
     const above = (t: number) => {
       const x = o.x + t * d.x;
       const y = o.y + t * d.y + RADIUS;
       const z = o.z + t * d.z;
       const rr = rho(Math.atan2(-z, y));
       const sb = Math.max(-1, Math.min(1, x / rr));
-      return Math.hypot(y, z) - RADIUS - rr * (Math.sqrt(1 - sb * sb) - 1);
+      const curved = Math.hypot(y, z) - RADIUS - rr * (Math.sqrt(1 - sb * sb) - 1);
+      return curved * (1 - fl) + (y - RADIUS) * fl;
     };
     // March along the ray to the first crossing, then bisect.
     let t0 = 0;
@@ -675,7 +765,7 @@ export function createGlobe(o: Options) {
     const rr = rho(a);
     const b = Math.asin(Math.max(-1, Math.min(1, x / rr)));
     const k = Math.max(Math.cos(LAT0 + a), 1e-3) / Math.cos(LAT0);
-    return { x: (b * rr) / k, y: a * RADIUS };
+    return { x: ((b * rr) / k) * (1 - fl) + x * fl, y: a * RADIUS * (1 - fl) - z * fl };
   }
 
   function pick(px: number, py: number) {
@@ -725,12 +815,46 @@ export function createGlobe(o: Options) {
       (the List view slider). Chosen when focus mode is entered. */
   let stepMode: StepMode = 'roll';
 
+  // Roll state, straight from the slider: wheel adds to a target position (1 = one
+  // project), the position eases after it, and when it catches up it snaps to the
+  // nearest whole project. Intensity (signed) drives the cushion and scale.
+  const roll = { pos: 0, target: 0, i: 0, iTarget: 0, moving: false, snapping: false, settled: 0 };
+  const modn = (v: number) => ((Math.round(v) % n) + n) % n;
+
+  function startRoll(project: number) {
+    Object.assign(roll, { pos: project, target: project, i: 0, iTarget: 0, moving: false, snapping: false, settled: project });
+    uniforms.uRoll.value = 1;
+  }
+
+  /** At rest on a whole project: swap to that project's own cluster copy. The jump is
+      whole grid cells, so the grid is identical and nothing visibly moves. */
+  function settleRoll() {
+    roll.pos = roll.target = Math.round(roll.pos);
+    roll.moving = roll.snapping = false;
+    roll.settled = roll.pos;
+    const p = modn(roll.pos);
+    if (uniforms.uFocus.value !== p) {
+      const t = nearest(p);
+      off.set(t.x, t.y);
+      uniforms.uFocus.value = p;
+    }
+  }
+
+  function rollBy(delta: number, kick: number) {
+    roll.target += delta;
+    roll.iTarget = Math.max(-1, Math.min(1, roll.iTarget + kick));
+    roll.moving = true;
+    roll.snapping = false;
+    requestRender();
+  }
+
   function setFocus(project: number | null, dir?: 1 | -1, mode?: StepMode, fly = false) {
     const prevFocus = focus;
     focus = project;
     if (mode) stepMode = mode;
     else if (prevFocus === null) stepMode = 'roll';
     if (project === null) {
+      if (uniforms.uRoll.value) settleRoll();
       uniforms.uFrom.value = -1;
       animateTo(off.x, off.y, 1, 0, 'out');
       o.onFocus(null);
@@ -742,27 +866,28 @@ export function createGlobe(o: Options) {
     if (stepping && (fly || stepMode === 'fly')) {
       // Fly step (List view): the camera travels to the next cluster, which starts out
       // showing the project we left and wipes to its own content on the way.
-      uniforms.uFrom.value = prevFocus;
-      uniforms.uDir.value = d;
-      uniforms.uFromUv.value.forEach((v, i) => v.fromArray(atlasUv(prevFocus, i)));
-      uniforms.uFromLocal.value.forEach((v, i) => v.fromArray(localRect(project, i)));
+      if (stepMode === 'roll') startRoll(project);
+      else {
+        uniforms.uFrom.value = prevFocus;
+        uniforms.uDir.value = d;
+        uniforms.uFromUv.value.forEach((v, i) => v.fromArray(atlasUv(prevFocus, i)));
+      }
       uniforms.uFocus.value = project;
       animateTo(t.x, t.y, 1, 1, 'step');
     } else if (stepping) {
-      // Vertical step (the slider): the cluster stays put. The view jumps to the next
-      // project's copy by whole grid cells (so the grid looks identical), and that
-      // cluster starts out looking like the one we left: previous layout + content.
-      // It then morphs to its own layout while the content rolls vertically.
-      uniforms.uFrom.value = prevFocus;
-      uniforms.uDir.value = d;
-      uniforms.uFromUv.value.forEach((v, i) => v.fromArray(atlasUv(prevFocus, i)));
-      uniforms.uFromLocal.value.forEach((v, i) => v.fromArray(localRect(prevFocus, i)));
-      off.set(t.x, t.y);
-      uniforms.uFocus.value = project;
-      animateTo(t.x, t.y, 1, 1, 'step');
+      // Roll step (keys / select): scroll the slider by whole projects, shortest way round.
+      let delta = project - modn(roll.target);
+      if (delta > n / 2) delta -= n;
+      if (delta < -n / 2) delta += n;
+      if (o.reducedMotion) {
+        roll.target = roll.pos = Math.round(roll.target) + delta;
+        settleRoll();
+        requestRender();
+      } else rollBy(delta, Math.sign(delta) * 0.6);
     } else {
       uniforms.uFrom.value = -1;
       uniforms.uFocus.value = project;
+      if (stepMode === 'roll') startRoll(project);
       animateTo(t.x, t.y, 1, 1, 'in');
     }
     o.onFocus(project, stepping ? d : undefined, stepMode);
@@ -770,6 +895,11 @@ export function createGlobe(o: Options) {
 
   function step(dir: 1 | -1) {
     if (focus === null) return;
+    if (stepMode === 'roll' && uniforms.uRoll.value) {
+      // Relative to where the slider is heading, so quick repeats keep stacking.
+      setFocus(((modn(roll.target) + dir) % n + n) % n, dir);
+      return;
+    }
     setFocus((focus + dir + n) % n, dir);
   }
 
@@ -839,6 +969,12 @@ export function createGlobe(o: Options) {
   let wheelLock = 0;
   function onWheel(e: WheelEvent) {
     e.preventDefault();
+    if (focus !== null && stepMode === 'roll' && !o.reducedMotion) {
+      const k = e.deltaMode === 1 ? 16 : 1;
+      const d = (e.deltaY + e.deltaX) * k * 0.001;
+      rollBy(d, d);
+      return;
+    }
     if (focus !== null) {
       if (performance.now() < wheelLock) return;
       wheelAcc += e.deltaY + e.deltaX;
@@ -893,14 +1029,15 @@ export function createGlobe(o: Options) {
       // camera slightly so the old content is seen leaving before the new arrives.
       uniforms.uBend.value = Math.sin(Math.PI * t) * BEND[anim.kind];
       uniforms.uWipe.value = anim.kind === 'step' ? ease(Math.min(1, Math.max(0, (t - 0.08) / 0.82))) : 1;
-      uniforms.uMorph.value = anim.kind === 'step' ? ease(Math.min(1, t / 0.75)) : 1;
       if (t >= 1) {
         anim = null;
         uniforms.uBend.value = 0;
         uniforms.uWipe.value = 1;
-        uniforms.uMorph.value = 1;
         uniforms.uFrom.value = -1;
-        if (focus === null) uniforms.uFocus.value = -1;
+        if (focus === null) {
+          uniforms.uFocus.value = -1;
+          uniforms.uRoll.value = 0;
+        }
       }
       active = true;
     } else if (!dragging && focus === null) {
@@ -916,9 +1053,39 @@ export function createGlobe(o: Options) {
       active = true;
     }
 
+    if (focus !== null && uniforms.uRoll.value) {
+      // The slider's animate(): intensity chases its target fast (0.5), position slowly
+      // (0.05); the intensity target decays (0.98) so the cushion relaxes on its own.
+      roll.i += (roll.iTarget - roll.i) * (1 - Math.pow(0.5, dt));
+      roll.pos += (roll.target - roll.pos) * (1 - Math.pow(0.95, dt));
+      roll.iTarget *= Math.pow(0.98, dt);
+      const delta = Math.abs(roll.target - roll.pos);
+      if (delta < 0.001 && roll.moving && !roll.snapping) {
+        roll.snapping = true;
+        roll.target = Math.round(roll.pos);
+        const p = modn(roll.target);
+        if (p !== focus) {
+          focus = p;
+          o.onFocus(p, roll.target > roll.settled ? 1 : -1, stepMode);
+        }
+      }
+      if (delta < 0.0001 && roll.moving) settleRoll();
+      if (Math.abs(roll.iTarget) < 0.0005 && Math.abs(roll.i) < 0.0005) roll.i = roll.iTarget = 0;
+      const cur = ((Math.floor(roll.pos) % n) + n) % n;
+      const next = (cur + 1) % n;
+      uniforms.uCur.value = texFor(cur, next);
+      uniforms.uNext.value = texFor(next, cur);
+      uniforms.uRollPos.value = roll.pos - Math.floor(roll.pos);
+      if (!anim) uniforms.uBend.value = roll.i;
+      if (roll.moving || roll.i !== 0) active = true;
+    }
+
     // Animations interpolate absolute from/to values each frame, so wrapping here is safe.
     off.set(((off.x % PW) + PW) % PW, ((off.y % PH) + PH) % PH);
     uniforms.uOffset.value.copy(off);
+    // Flatten late in the fly-in so the globe reads as a globe until the camera lands.
+    const fm = uniforms.uFocusMix.value;
+    uniforms.uFlat.value = fm * fm * (3 - 2 * fm);
     pose(uniforms.uFocusMix.value);
     renderer.render(scene, camera);
     o.onMove(off.x, off.y);
@@ -949,6 +1116,11 @@ export function createGlobe(o: Options) {
     },
     /** Switch how steps behave without moving (e.g. List view while already focused). */
     setMode(mode: StepMode) {
+      if (mode === 'fly' && uniforms.uRoll.value) {
+        settleRoll();
+        uniforms.uRoll.value = 0;
+        requestRender();
+      } else if (mode === 'roll' && focus !== null && !uniforms.uRoll.value) startRoll(focus);
       stepMode = mode;
       if (focus !== null) o.onFocus(focus, undefined, mode);
     },

@@ -59,25 +59,34 @@ const isCurrent = (href: string) => {
 </header>
 
 <script>
-  // Pixel-dissolve hover (after heronaiapp.com): each nav cell gets a layer of ~12px
-  // squares, 5 rows tall, as many columns as the cell is wide. Every square has its own
-  // random delay; CSS transitions their colour transparent -> our black, so over the
-  // light header they pass through grey steps. Transitions retarget, so a quick
-  // hover-out reverses mid-way instead of finishing first.
-  const ROWS = 5;
+  // Pixel-dissolve hover (after heronaiapp.com): each nav cell gets a layer of 8px
+  // squares (8 rows in the 64px bar). CSS transitions their colour transparent -> our
+  // black in stepped greys; JS only sets each square's delay before the change:
+  // - in (pointerenter): quick, random 0-90ms, so the hover answers at once;
+  // - out (pointerleave): a trail. Squares far from where the pointer left go first,
+  //   the ones beside the exit linger, so the dissolve follows the pointer.
+  // Transitions retarget, so a quick in/out reverses mid-way instead of finishing first.
+  const PX = 8;
+  const IN_SPREAD = 90; // ms
+  const OUT_SPREAD = 260; // ms, by distance from the exit point
+  const OUT_JITTER = 60; // ms
+  type Px = HTMLElement & { _x: number; _y: number };
   const fill = (cell: HTMLElement) => {
     const layer = cell.querySelector<HTMLElement>('[data-nav-px]');
     if (!layer) return;
-    const size = cell.clientHeight / ROWS;
+    const rows = Math.round(cell.clientHeight / PX);
+    const size = cell.clientHeight / rows;
     const cols = Math.ceil(cell.clientWidth / size);
-    if (Number(layer.dataset.cols) === cols) return;
+    if (Number(layer.dataset.cols) === cols && Number(layer.dataset.rows) === rows) return;
     layer.dataset.cols = String(cols);
+    layer.dataset.rows = String(rows);
     layer.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
     layer.style.gridAutoRows = `${size}px`;
     layer.replaceChildren(
-      ...Array.from({ length: cols * ROWS }, () => {
-        const i = document.createElement('i');
-        i.style.transitionDelay = `${Math.round(Math.random() * 120)}ms`;
+      ...Array.from({ length: cols * rows }, (_, n) => {
+        const i = document.createElement('i') as unknown as Px;
+        i._x = ((n % cols) + 0.5) * size;
+        i._y = (Math.floor(n / cols) + 0.5) * size;
         return i;
       }),
     );
@@ -87,6 +96,40 @@ const isCurrent = (href: string) => {
   build();
   document.fonts?.ready.then(build);
   new ResizeObserver(build).observe(document.querySelector('[data-site-header]')!);
+
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  for (const cell of cells) {
+    const squares = () => [...cell.querySelectorAll<Px>('[data-nav-px] i')];
+    cell.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !finePointer.matches) return;
+      for (const i of squares()) i.style.transitionDelay = `${Math.round(Math.random() * IN_SPREAD)}ms`;
+      cell.dataset.hot = '';
+    });
+    cell.addEventListener('pointerleave', (e) => {
+      if (!('hot' in cell.dataset)) return;
+      const r = cell.getBoundingClientRect();
+      const ex = e.clientX - r.left;
+      const ey = e.clientY - r.top;
+      const far = Math.hypot(Math.max(ex, r.width - ex), Math.max(ey, r.height - ey)) || 1;
+      for (const i of squares()) {
+        const near = 1 - Math.hypot(i._x - ex, i._y - ey) / far; // 1 beside the exit, 0 far away
+        i.style.transitionDelay = `${Math.round(near * OUT_SPREAD + Math.random() * OUT_JITTER)}ms`;
+      }
+      // The label turns back to muted when the squares under it have cleared.
+      const label = cell.querySelector<HTMLElement>('.site-header__label');
+      if (label) {
+        const lr = label.getBoundingClientRect();
+        const lx = lr.left - r.left + lr.width / 2;
+        const ly = lr.top - r.top + lr.height / 2;
+        label.style.transitionDelay = `${Math.round((1 - Math.hypot(lx - ex, ly - ey) / far) * OUT_SPREAD + OUT_JITTER / 2)}ms`;
+      }
+      delete cell.dataset.hot;
+    });
+    cell.addEventListener('pointerenter', () => {
+      const label = cell.querySelector<HTMLElement>('.site-header__label');
+      if (label) label.style.transitionDelay = '40ms';
+    });
+  }
 
   // No timeZone option: Intl uses the visitor's own time zone.
   const f = new Intl.DateTimeFormat('en-US', {
@@ -172,7 +215,7 @@ const isCurrent = (href: string) => {
     line-height: 20px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    transition: color 120ms ease 60ms;
+    transition: color 100ms ease 40ms;
   }
 
   .site-header__corner {
@@ -193,9 +236,14 @@ const isCurrent = (href: string) => {
     pointer-events: none;
   }
 
+  /* steps(3): the squares pass through two flat greys (as on Heron), not a smooth fade. */
   .site-header__px :global(i) {
     background: transparent;
-    transition: background-color 140ms ease;
+    transition: background-color 120ms steps(3, end);
+  }
+
+  .site-header__nav a[data-hot] .site-header__px :global(i) {
+    transition-duration: 100ms;
   }
 
   /* Current page: default text on the subtle background (no black fill). */
@@ -211,22 +259,21 @@ const isCurrent = (href: string) => {
     border-bottom: 0;
   }
 
-  /* Hover (real pointers only): the pixels dissolve in to black and the text inverts. */
-  @media (hover: hover) and (pointer: fine) {
-    .site-header__nav a:hover {
-      color: var(--color-text-inverse);
-    }
+  /* Hover (mouse only; data-hot is set from pointer events in the script above):
+     the pixels dissolve in to black and the text inverts. */
+  .site-header__nav a[data-hot] {
+    color: var(--color-text-inverse);
+  }
 
-    .site-header__nav a:hover .site-header__px :global(i) {
-      background-color: var(--color-bg-inverse);
-    }
+  .site-header__nav a[data-hot] .site-header__px :global(i) {
+    background-color: var(--color-bg-inverse);
+  }
 
-    .site-header__nav a:hover .site-header__corner {
-      top: 8px;
-      bottom: auto;
-      border-top: 1px solid currentColor;
-      border-bottom: 0;
-    }
+  .site-header__nav a[data-hot] .site-header__corner {
+    top: 8px;
+    bottom: auto;
+    border-top: 1px solid currentColor;
+    border-bottom: 0;
   }
 
   /* Keyboard focus is shown at once (no animation on keyboard-driven actions). */

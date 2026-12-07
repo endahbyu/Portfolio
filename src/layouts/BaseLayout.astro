@@ -6,7 +6,8 @@ import AboutPanel from '@/components/AboutPanel.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import PageTransition from '@/components/PageTransition.astro';
-import { SITE } from '@/consts';
+import PageTransitionGrid from '@/components/PageTransitionGrid.astro';
+import { PAGE_TRANSITION, SITE } from '@/consts';
 import { withBase } from '@/lib/url';
 
 interface Props {
@@ -48,7 +49,7 @@ const ogImage = image ? new URL(image, Astro.site) : undefined;
     <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
   </head>
   <body id="top">
-    <PageTransition />
+    {PAGE_TRANSITION === 'grid' ? <PageTransitionGrid /> : <PageTransition />}
     <a class="visually-hidden" href="#main">Skip to content</a>
     <Header aboutOpen={aboutOpen} />
     <AboutPanel open={aboutOpen} />

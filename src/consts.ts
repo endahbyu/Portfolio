@@ -40,3 +40,10 @@ export const DISCIPLINE_LABEL: Record<Discipline, string> = {
   web: 'Web Design',
   editorial: 'Graphic Design',
 };
+
+/**
+ * Which page transition runs between pages:
+ * - 'grid': wireframe collapse/expand after heronaiapp.com (PageTransitionGrid.astro)
+ * - 'blocks': black/orange block reveal (PageTransition.astro)
+ */
+export const PAGE_TRANSITION: 'grid' | 'blocks' = 'grid';

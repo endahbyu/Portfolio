@@ -65,6 +65,8 @@ const CLUSTER_W = CLUSTER_UNITS * GRID_X;
 const CLUSTER_H = TILE_H * 2;
 /** Globe radii. RADIUS: forward roll-off towards the horizon. RADIUS_X: sideways
     fall-off, so clusters at the left/right edges tilt away and fade like on a ball. */
+/** Blank band between projects while rolling, as a fraction of the cluster height. */
+const ROLL_GAP = 0.16;
 const RADIUS = 2625;
 const RADIUS_X = 16000;
 /** Sideways radius at the horizon. Rows bend round ever tighter towards the far edge,
@@ -228,11 +230,13 @@ const TILE_FRAG = /* glsl */ `
     if (vRoll > 0.5) {
       // The slider's fragment shader, as is: below the scroll line the next cluster,
       // above it the current one, both shifted by the scroll position. No fades.
-      float f = uRollPos;
-      float y = vLocal.y;
-      vec4 t = y < f
-        ? texture2D(uNext, vec2(vLocal.x, mod(y + 1.0 - f, 1.0)))
-        : texture2D(uCur, vec2(vLocal.x, mod(y - f, 1.0)));
+      // Projects sit on one vertical strip with a blank band between them, so each
+      // reads as a separate piece as it passes: [current][gap][next].
+      float P = 1.0 + ${ROLL_GAP.toFixed(3)};
+      float u = (1.0 - vLocal.y) + uRollPos * P;
+      vec4 t = vec4(0.0);
+      if (u < 1.0) t = texture2D(uCur, vec2(vLocal.x, 1.0 - u));
+      else if (u >= P) t = texture2D(uNext, vec2(vLocal.x, 1.0 - (u - P)));
       // Textures are premultiplied (transparent gaps between tiles filter cleanly).
       gl_FragColor = vec4(t.a > 0.0 ? t.rgb / t.a : vec3(0.0), t.a * vAlpha);
       return;
@@ -710,8 +714,9 @@ export function createGlobe(o: Options) {
   function pose(m: number) {
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const aspect = width / height;
-    // Focused cluster fills ~88% of the width or ~76% of the height, whichever comes first.
-    const d = Math.max(CLUSTER_W / (0.88 * aspect * 2 * t), CLUSTER_H / (0.76 * 2 * t));
+    // Focused cluster runs full bleed like Griflan: ~97% of the width, or nearly the full
+    // height on wide screens; the pill floats over its top edge.
+    const d = Math.max(CLUSTER_W / (0.97 * aspect * 2 * t), CLUSTER_H / (0.985 * 2 * t));
     const L = THREE.MathUtils.lerp;
     const pr = THREE.MathUtils.degToRad(BROWSE.pitch);
     const by = BROWSE.h - Math.sin(pr) * 1000;

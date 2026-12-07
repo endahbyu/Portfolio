@@ -94,7 +94,7 @@ const ticker = [
         <a class="work__pill-cta" href={withBase('/#contact')}>Work with me</a>
       </div>
 
-      <p class="work__pill work__tags" data-tags hidden aria-live="polite"></p>
+      <p class="visually-hidden" data-tags aria-live="polite"></p>
 
       <div class="work__pill work__ticker" aria-hidden="true">
         <div class="work__ticker-track">
@@ -256,7 +256,8 @@ const ticker = [
     listBtn.textContent = listing ? 'Globe view' : 'List view';
     listBtn.setAttribute('aria-pressed', String(listing));
     focusPill.hidden = i === null;
-    tagsPill.hidden = i === null;
+    // Focus mode is full bleed: tags, ticker and corner buttons step aside (Griflan).
+    root.toggleAttribute('data-focused', i !== null);
     if (i === null) return;
     const p = projects[i];
     select.value = String(i);
@@ -558,6 +559,12 @@ const ticker = [
     color: var(--color-text-inverse);
     text-decoration: none;
     white-space: nowrap;
+  }
+
+  [data-focused] .work__ticker,
+  [data-focused] .work__corner,
+  [data-focused] .work__index {
+    display: none;
   }
 
   .work__tags {

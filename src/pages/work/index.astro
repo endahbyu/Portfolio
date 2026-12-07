@@ -549,7 +549,33 @@ const ticker = [
     }),
   );
 
+  // ---- mobile bento: active project ----
+  // The project crossing a line 40% down the view (below the header) is active; the
+  // others get a soft overlay so it is clear which one you are looking at.
+  const bentos = [...root.querySelectorAll<HTMLElement>('.bento')];
+  let bentoRaf = 0;
+  const markActive = () => {
+    bentoRaf = 0;
+    if (list.hidden || !bentos.some((b) => b.offsetParent)) return;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--size-header')) || 0;
+    const line = header + (innerHeight - header) * 0.4;
+    const shown = bentos.filter((b) => !b.hidden);
+    const hit =
+      shown.find((b) => {
+        const r = b.getBoundingClientRect();
+        return r.top <= line && r.bottom > line;
+      }) ?? shown.find((b) => b.hasAttribute('data-active'));
+    // At the very top the first project is active even before it reaches the line.
+    const active = hit ?? shown[0];
+    shown.forEach((b) => b.toggleAttribute('data-active', b === active));
+  };
+  const queueActive = () => (bentoRaf ||= requestAnimationFrame(markActive));
+  addEventListener('scroll', queueActive, { passive: true });
+  addEventListener('resize', queueActive);
+  filters.forEach((b) => b.addEventListener('click', queueActive));
+
   setView(hasWebGL && !mobile && !reduced ? 'globe' : 'list');
+  queueActive();
 </script>
 
 <style>
@@ -1067,7 +1093,39 @@ const ticker = [
     color: var(--color-text-muted);
   }
 
+  /* Not the active project: a soft overlay over the tiles and a muted title, so the
+     project in view stands out. 320ms ease, so it settles as you scroll, not jumps. */
+  .bento__grid::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--color-bg-default);
+    opacity: 0.6;
+    pointer-events: none;
+    transition: opacity 320ms ease;
+  }
+
+  .bento[data-active] .bento__grid::after {
+    opacity: 0;
+  }
+
+  .bento__title {
+    transition: color 320ms ease;
+  }
+
+  .bento:not([data-active]) .bento__title {
+    color: var(--color-text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bento__grid::after,
+    .bento__title {
+      transition: none;
+    }
+  }
+
   .bento__grid {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;

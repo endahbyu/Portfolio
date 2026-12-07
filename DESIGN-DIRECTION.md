@@ -327,7 +327,7 @@ Dihapus dari rencana awal: section Services (pindah ke About panel), About snipp
   - Scroll vertikal; horizontal / shift+scroll untuk memutar.
   - Keyboard: arrow keys, PageUp/Down, Home/End.
   - Tidak ada zoom.
-  - Saat diam, globe melayang pelan ke arah terakhir (mati saat reduced-motion).
+  - Globe **tidak pernah berhenti** (seperti Griflan): momentum lemparan drag melambat lalu langsung menyatu dengan gerakan melayang tanpa jeda, ke arah lemparan terakhir. Mati saat reduced-motion.
 - **Kategori** (UI/UX · Web · Editorial) ada di menu. Memilih project dari menu "menerbangkan" globe ke project itu.
 - **Klik cluster:** kamera terbang masuk sampai cluster memenuhi layar (mode fokus ala Griflan). Pill atas: ← All · nama project ▾ · Work with me; pill tag di bawah. Scroll/panah pindah ke project berikutnya, Esc atau klik area kosong untuk keluar. Belum ada link ke case study (dedicated page per case menyusul). UI Exploration belum masuk globe.
 - **Overlay:** baris tagline (UI/UX + Web + Editorial · Work · Interfaces with a point of view), koordinat Kuala Lumpur di pojok atas, ticker di bawah tengah, tombol Index (kiri bawah) dan List view (kanan bawah).

@@ -7,7 +7,7 @@
  * columns converge, as on Griflan; tiles fade out as they turn away from the camera. Each project = one cluster of 6 tiles (2 rows × 3).
  * The project block repeats (shifted sideways) so the wall is endless and duplicates never sit together.
  *
- * Browse: drag with inertia, wheel / shift+wheel, arrow keys, slow drift when idle.
+ * Browse: drag with inertia that decays straight into an endless drift (never pauses), wheel / shift+wheel, arrow keys.
  * Focus: click a cluster → the camera flies in until it fills the view; wheel / arrows
  * step to the next project; Esc or clicking empty space flies back out.
  */
@@ -79,6 +79,8 @@ const RHO_A1 = 0.9;
 const HCOPIES = 3;
 /** Wheel / keyboard speed: world units per CSS pixel. */
 const WORLD_PER_PX = 1.6;
+/** Endless drift speed (world units per 60 fps frame). */
+const DRIFT_SPEED = 0.45;
 const FOV = 48;
 /** Browse pose, relative to the surface point under the view (top of the curve):
     camera height, z offset, pitch in degrees. Tuned so the horizon sits near the top. */
@@ -503,7 +505,6 @@ export function createGlobe(o: Options) {
   let zoom = 1;
   let width = 1;
   let height = 1;
-  let lastInput = performance.now();
   let focus: number | null = null;
   let anim: null | {
     from: { x: number; y: number; z: number; m: number };
@@ -661,7 +662,6 @@ export function createGlobe(o: Options) {
     grabOff.copy(off);
     vel.set(0, 0);
     canvas.setPointerCapture(e.pointerId);
-    lastInput = performance.now();
   }
 
   function onMove(e: PointerEvent) {
@@ -688,7 +688,6 @@ export function createGlobe(o: Options) {
       requestRender();
     }
     last = { x: e.clientX, y: e.clientY, t: now };
-    lastInput = now;
   }
 
   function onUp(e: PointerEvent) {
@@ -703,13 +702,13 @@ export function createGlobe(o: Options) {
       else if (p === null && focus !== null) setFocus(null);
     }
     canvas.style.cursor = 'grab';
+    requestRender(); // hand the throw straight to the loop (inertia → drift)
   }
 
   let wheelAcc = 0;
   let wheelLock = 0;
   function onWheel(e: WheelEvent) {
     e.preventDefault();
-    lastInput = performance.now();
     if (focus !== null) {
       if (performance.now() < wheelLock) return;
       wheelAcc += e.deltaY + e.deltaX;
@@ -766,16 +765,16 @@ export function createGlobe(o: Options) {
       }
       active = true;
     } else if (!dragging && focus === null) {
-      if (vel.lengthSq() > 0.0004) {
-        off.addScaledVector(vel, dt);
-        vel.multiplyScalar(Math.pow(0.93, dt));
-        active = true;
-      } else if (!o.reducedMotion && now - lastInput > 2500 && !document.hidden) {
-        off.addScaledVector(drift, 0.35 * dt);
-        active = true;
-      } else if (!o.reducedMotion) {
-        active = true; // keep ticking until drift kicks in
-      }
+      // The globe never stops (Griflan): a throw's momentum decays straight into the
+      // endless drift, in the direction it was thrown. No idle wait.
+      const tx = o.reducedMotion ? 0 : drift.x * DRIFT_SPEED;
+      const ty = o.reducedMotion ? 0 : drift.y * DRIFT_SPEED;
+      const decay = Math.pow(0.93, dt);
+      vel.set(tx + (vel.x - tx) * decay, ty + (vel.y - ty) * decay);
+      off.addScaledVector(vel, dt);
+      active = !o.reducedMotion || vel.lengthSq() > 0.0004;
+    } else if (dragging) {
+      active = true;
     }
 
     // Animations interpolate absolute from/to values each frame, so wrapping here is safe.
@@ -808,7 +807,6 @@ export function createGlobe(o: Options) {
     },
     /** Keyboard pan in browse mode. */
     nudge(dx: number, dy: number) {
-      lastInput = performance.now();
       vel.set(dx * 9, dy * 9);
       requestRender();
     },

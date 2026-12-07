@@ -527,8 +527,8 @@ const isCurrent = (href: string) => {
     }
   }
 
-  /* CTA: black cell; on hover the same pixel dissolve as the nav, in the brand orange,
-     with the text turning dark (white on --color-accent-brand is only 3.4:1). */
+  /* CTA: black cell; on hover the same pixel dissolve as the nav, in the brand orange.
+     The text stays white (Endah's choice; white on --color-accent-brand is 3.4:1). */
   .site-header__cta {
     position: relative;
     display: flex;
@@ -545,10 +545,6 @@ const isCurrent = (href: string) => {
     position: relative;
     z-index: 1;
     transition: color 100ms ease 40ms;
-  }
-
-  .site-header__cta[data-hot] {
-    color: var(--color-text-default);
   }
 
   .site-header__cta[data-hot] .site-header__px :global(i) {

@@ -231,7 +231,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     const CH = 12; // cell height: one grid row
     const RAMP = ['.', '-', 'z', 'Z', '*', 'a'];
     const RADIUS = 4.2; // blob radius in rows (cells are 1:2, so ~8 columns wide)
-    const LIFE = 650; // ms for ink to fall to ~37%
+    const LIFE = 200; // ms for ink to fall to ~37%
     const FLICKER = 90; // ms between glyph re-rolls
 
     const ctx = cvs.getContext('2d')!;
@@ -293,7 +293,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
         if (reroll && Math.random() < 0.35) seed[i] = (Math.random() * 3) | 0;
         // Intensity picks the glyph; the per-cell seed nudges it one step for the flicker.
         const k = Math.max(0, Math.min(RAMP.length - 1, Math.floor(v * RAMP.length) + seed[i] - 1));
-        ctx.globalAlpha = 0.45 + 0.55 * Math.min(1, v * 1.5);
+        ctx.globalAlpha = 0.55 + 0.45 * Math.min(1, v * 1.5);
         ctx.fillText(RAMP[k], (i % cols) * CW + CW / 2, ((i / cols) | 0) * CH + CH / 2 + 0.5);
       }
       ctx.globalAlpha = 1;
@@ -310,8 +310,8 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
       // Fill the gap between events so a fast stroke leaves a line, not dots.
       if (px !== null && py !== null) {
         const steps = Math.min(24, Math.ceil(Math.hypot(x - px, y - py) / (CH * 1.2)));
-        for (let s = 1; s <= steps; s++) stamp(px + ((x - px) * s) / steps, py + ((y - py) * s) / steps, 0.42);
-      } else stamp(x, y, 0.42);
+        for (let s = 1; s <= steps; s++) stamp(px + ((x - px) * s) / steps, py + ((y - py) * s) / steps, 0.6);
+      } else stamp(x, y, 0.6);
       px = x; py = y;
       wake();
     });

@@ -99,7 +99,7 @@
   /* Contact canvas (Paper-style): grid, window chrome */
   --color-canvas-grid: var(--orange-25);
   --color-canvas-window: var(--orange-75);
-  --color-canvas-trail: var(--orange-300); /* ASCII wake on the Contact paper */
+  --color-canvas-trail: var(--orange-75); /* ASCII wake on the Contact paper */
   --color-guide: var(--orange-25);
   --color-guide-label: var(--orange-75);
 

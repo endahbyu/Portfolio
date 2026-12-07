@@ -12,11 +12,22 @@
 import { Image } from 'astro:assets';
 import { getFeaturedProjects } from '@/lib/projects';
 import { withBase } from '@/lib/url';
-import { DISCIPLINE_LABEL } from '@/consts';
+import { DISCIPLINES, DISCIPLINE_LABEL } from '@/consts';
 
-const projects = (await getFeaturedProjects()).slice(0, 6);
+// Interleave disciplines (UI/UX → Web → Editorial → …) so the row alternates phone,
+// browser and spread instead of clustering one kind together.
+const featured = await getFeaturedProjects();
+const queues = DISCIPLINES.map((d) => featured.filter((p) => p.data.discipline === d));
+const projects: typeof featured = [];
+while (projects.length < 6 && queues.some((q) => q.length)) {
+  for (const q of queues) if (q.length && projects.length < 6) projects.push(q.shift()!);
+}
 const mockupFor = (p: (typeof projects)[number]) =>
-  p.data.tags.includes('web') ? 'browser' : p.data.discipline === 'editorial' ? 'spread' : 'phone';
+  p.data.discipline === 'web' || p.data.tags.includes('web')
+    ? 'browser'
+    : p.data.discipline === 'editorial'
+      ? 'spread'
+      : 'phone';
 ---
 
 <section id="selected-work" class="sw" aria-labelledby="sw-title">
@@ -68,6 +79,7 @@ const mockupFor = (p: (typeof projects)[number]) =>
                         </i>
                         <i class="m-title" />
                         <i class="m-line" />
+                        <i class="m-line m-line--s" />
                         <i class="m-img" />
                       </>
                     )}
@@ -322,6 +334,17 @@ const mockupFor = (p: (typeof projects)[number]) =>
 
   .mock--browser > :not(.m-bar) {
     margin: 10px 24px 0;
+  }
+
+  /* Full-width rows sit inside the margins (100% + margins spilled over the frame's
+     right border). */
+  .mock--browser > .m-line:not(.m-line--s),
+  .mock--browser > .m-img {
+    width: auto;
+  }
+
+  .mock--browser > .m-line--s {
+    width: 60%;
   }
 
   .mock--browser .m-title {

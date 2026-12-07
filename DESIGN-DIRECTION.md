@@ -391,7 +391,7 @@ Dihapus dari rencana awal: section Services (pindah ke About panel), About snipp
 | Islands interaktif | **React** (`@astrojs/react`) | Globe, kanvas draggable, live components, mascot, dan pop up |
 | Styling | **CSS variables** (`src/styles/tokens.css`) + scoped style | Token jadi sumber utama |
 | Font | **Geist, Geist Mono, Geist Pixel** via Astro Fonts API | Satu keluarga, free commercial use, self-hosted + preload |
-| Page transition | **Astro View Transitions** (`<ClientRouter />`, `transition:name`, `transition:persist`) | Shared element globe → case study; mascot tetap hidup antar halaman |
+| Page transition | **Block reveal vanilla** (`PageTransition.astro`, full page load, tanpa ClientRouter dulu) | ClientRouter + shared element globe → case study bisa jadi langkah berikutnya |
 | Globe Work | **Three.js** (WebGL) | Jalan di hampir semua browser, tidak seperti WebGPU |
 | Drag, spring, pop up | **Motion** (React) | Drag dengan inertia, layout animation, spring |
 | Mascot | **Rive** runtime (React) | State machine interaktif |

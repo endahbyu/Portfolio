@@ -60,7 +60,7 @@ const isCurrent = (href: string) => {
 
 <script>
   // Pixel-dissolve hover (after heronaiapp.com): each nav cell gets a layer of 8px
-  // squares (8 rows in the 64px bar). CSS transitions their colour transparent -> our
+  // squares (rows of ~8px, 10 in the 77px bar). CSS transitions their colour transparent -> our
   // black in stepped greys; JS only sets each square's delay before the change:
   // - in (pointerenter): quick, random 0-90ms, so the hover answers at once;
   // - out (pointerleave): a trail. Squares far from where the pointer left go first,

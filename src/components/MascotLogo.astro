@@ -11,7 +11,7 @@ import MascotStatic from '@/assets/mascot/logo-mascot.svg';
 ---
 
 <span class="mascot-logo" data-mascot-logo aria-hidden="true">
-  <MascotStatic class="mascot-static" width="120" height="48" />
+  <MascotStatic class="mascot-static" width="120" height="73" />
   <span class="mascot-anim" data-mascot-anim></span>
 </span>
 
@@ -101,21 +101,23 @@ import MascotStatic from '@/assets/mascot/logo-mascot.svg';
 </script>
 
 <style>
+  /* One grid module wide, the full cell tall. The art box is 10px taller than the cell:
+     the hands hang over the header's bottom line, as if reaching out of the box. */
   .mascot-logo {
     position: relative;
     display: block;
-    /* Fills the header cell (art is 5:2). */
+    width: 120px;
     height: calc(var(--size-header) - 1px);
-    width: calc((var(--size-header) - 1px) * 2.5);
   }
 
   .mascot-static,
   .mascot-anim {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     display: block;
-    width: 100%;
-    height: 100%;
+    width: 120px;
+    height: calc(var(--size-header) - 1px + 10px);
   }
 
   .mascot-anim {

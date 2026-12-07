@@ -171,6 +171,8 @@ const isCurrent = (href: string) => {
   }
 
   .site-header__logo {
+    position: relative;
+    z-index: 1; /* hands sit over the header's bottom line */
     display: block;
     flex-shrink: 0;
     line-height: 0;

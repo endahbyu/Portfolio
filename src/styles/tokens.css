@@ -105,6 +105,7 @@
   /* semantic type */
   --font-geist: 'Geist Variable', system-ui, sans-serif;
   --font-geist-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-geist-pixel: 'Geist Pixel', 'Geist Mono Variable', ui-monospace, monospace;
   /* type scale = Figma text styles (Display, Heading/H2–H4, Body, Label) */
   --text-display: clamp(2.5rem, 1.2rem + 5.4vw, 6rem); /* 40 → 96, lh 1.1 */
   --text-h2: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); /* 36 → 56, lh 60/56 */

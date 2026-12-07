@@ -200,6 +200,9 @@ const mockupFor = (p: (typeof projects)[number]) =>
     margin: 0;
     padding: 0 var(--space-gap-lg);
     list-style: none;
+    /* relative: makes the row the containing block of the cards' absolutely positioned
+       visually-hidden text, so the row clips it instead of it widening the page. */
+    position: relative;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;

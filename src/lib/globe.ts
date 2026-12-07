@@ -44,8 +44,8 @@ interface Options {
 // ---- layout (world units) ----
 // Everything snaps to the globe grid (like Griflan): a tile fills whole grid cells,
 // inset by GAP so the grid lines stay visible between tiles.
-const GRID_X = 120;
-const GRID_Y = 140;
+const GRID_X = 150;
+const GRID_Y = 175;
 const TILE_H = GRID_Y;
 const GAP = 8;
 /** Cluster = 4 cells wide × 2 rows; cluster pitch = 6 × 4 cells (2-cell gaps). */

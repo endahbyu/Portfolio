@@ -216,7 +216,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 
 <script>
   /*
-   * ASCII wake on the paper (after paper.design/mono). Characters sit on the 12px paper grid,
+   * ASCII wake on the paper (after paper.design/mono). Characters sit on the 24px paper grid,
    * two per square: the pointer leaves a soft blob of ink that fades in under a second, dense
    * in the middle ('a') and thin at the edge ('.'), its glyphs flickering as it fades.
    * Fine pointers only; nothing under reduced motion; the loop runs only while ink is left.
@@ -227,10 +227,10 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   if (section && cvs && fine.matches && !still.matches) {
-    const CW = 6; // cell width: two glyphs per 12px grid square
-    const CH = 12; // cell height: one grid row
+    const CW = 12; // cell width: two glyphs per 24px grid square
+    const CH = 24; // cell height: one grid row
     const RAMP = ['.', '-', 'z', 'Z', '*', 'a'];
-    const RADIUS = 4.2; // blob radius in rows (cells are 1:2, so ~8 columns wide)
+    const RADIUS = 3.4; // blob radius in rows (cells are 1:2, so ~8 columns wide)
     const LIFE = 200; // ms for ink to fall to ~37%
     const FLICKER = 90; // ms between glyph re-rolls
 
@@ -248,7 +248,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
       cvs.width = Math.round(r.width * dpr);
       cvs.height = Math.round(r.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `400 10px 'Geist Mono Variable', ui-monospace, monospace`;
+      ctx.font = `400 19px 'Geist Mono Variable', ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ink = new Float32Array(cols * rows);
@@ -332,11 +332,11 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
     display: grid;
     padding: 96px var(--space-gap-lg) 32px;
     background-color: var(--color-bg-default);
-    /* Paper-style canvas (paper.design/mono): 1px grid, square 12 × 12 cells, soft orange */
+    /* Paper-style canvas (paper.design/mono): 1px grid, square 24 × 24 cells, soft orange */
     background-image:
       linear-gradient(to right, var(--color-canvas-grid) 1px, transparent 1px),
       linear-gradient(to bottom, var(--color-canvas-grid) 1px, transparent 1px);
-    background-size: 12px 12px;
+    background-size: 24px 24px;
     /* Windows dragged past the edge are cut off here instead of widening the page. */
     overflow-x: clip;
   }

@@ -4,7 +4,7 @@
  * rebuilt without GSAP/React). The viewport is tiled with module-sized squares
  * (--size-module: 120px desktop, 60px mobile), mostly black with yellow/orange accents.
  * On an internal link click the squares sweep in as a jittered wave from the click point
- * (~0.45s, transform + opacity, strong ease-out), the browser navigates (full page load,
+ * (~0.55s, transform + opacity, strong ease-out), the browser navigates (full page load,
  * no client router), and the next page starts covered and sweeps them out from the same
  * point. Hovered links are prefetched so the next page is ready when the cover lands.
  *
@@ -34,8 +34,8 @@ const base = import.meta.env.BASE_URL;
     // jitter so it still reads as pixels, each one settling with a strong ease-out.
     const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
     const BLOCK_IN = 180; // ms per block while covering
-    const BLOCK_OUT = 220; // ms per block while uncovering
-    const WAVE = 200; // ms from the first block to the farthest one
+    const BLOCK_OUT = 240; // ms per block while uncovering
+    const WAVE = 300; // ms from the first block to the farthest one
     const JITTER = 70; // ms of random offset on top of the wave
     const HOLD = 120; // ms the new page stays covered before the wave starts
     let blocks = [];

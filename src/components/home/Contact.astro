@@ -214,7 +214,10 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
 
 <style>
   .ct {
-    position: relative;
+    /* Pinned to the viewport bottom while the page sheet above slides off it. */
+    position: sticky;
+    bottom: 0;
+    z-index: 0;
     display: grid;
     padding: 96px var(--space-gap-lg) 32px;
     background-color: var(--color-bg-default);
@@ -223,7 +226,6 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(3)}%`;
       linear-gradient(to right, var(--color-canvas-grid) 1px, transparent 1px),
       linear-gradient(to bottom, var(--color-canvas-grid) 1px, transparent 1px);
     background-size: 12px 24px;
-    border-top: 1px solid var(--color-border-default);
   }
 
   .ct__heading {

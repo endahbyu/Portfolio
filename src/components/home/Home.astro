@@ -12,8 +12,24 @@ import SideRuler from './SideRuler.astro';
 ---
 
 <SideRuler />
-<Hero />
-<SelectedWork />
-<ExplorationCarousel />
-<Approach />
+{/* The page is a sheet lying on top of the contact canvas (ref. paper.design/mono):
+    Contact stays pinned to the bottom of the viewport underneath, and the sheet's
+    bottom edge slides up off it as you scroll. */}
+<div class="home-sheet">
+  <Hero />
+  <SelectedWork />
+  <ExplorationCarousel />
+  <Approach />
+</div>
 <Contact />
+
+<style>
+  /* Opaque sheet one layer above Contact (z 0); its edge shadow falls on the canvas. */
+  .home-sheet {
+    position: relative;
+    z-index: 1;
+    background: var(--color-bg-default);
+    border-bottom: 1px solid var(--color-border-strong);
+    box-shadow: 0 16px 32px -24px color-mix(in srgb, var(--color-bg-inverse) 45%, transparent);
+  }
+</style>

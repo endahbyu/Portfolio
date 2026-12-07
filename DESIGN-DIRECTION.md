@@ -370,6 +370,7 @@ Dihapus dari rencana awal: section Services (pindah ke About panel), About snipp
 - Section **kanvas draggable**: kartu-kartu kecil berisi tools favorit, buku/majalah editorial yang menginspirasi, dan fun facts, yang bisa diacak-acak. Mascot nongkrong di atas salah satunya.
 
 ### 7.6 Contact
+- **Tertindih (ref. paper.design/mono):** halaman di atasnya adalah satu lembar (sheet) yang menindih kanvas Contact. Contact menempel di bawah layar, dan saat scroll tepi bawah sheet (garis + bayangan tipis) meluncur naik membuka kanvas yang diam.
 - Email (klik untuk copy), sosial, link CV.
 - Section Services diulang singkat + CTA *Work with me* untuk klien freelance.
 

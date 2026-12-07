@@ -115,7 +115,8 @@
   --text-body-sm: 0.8125rem; /* 13, lh 20 */
   --text-eyebrow: 0.875rem; /* 14, lh 20, mono uppercase */
   --text-count: 0.75rem;
-  --size-header: 64px; /* 63 + 1px border; same height as the Work page bar */
+  --text-micro: 0.625rem; /* 10px, mono caps index labels (clock captions) */
+  --size-header: 77px; /* 76px cells (as on heronaiapp.com) + 1px border */
 
   /* semantic space & size */
   --space-gap-2xs: 4px;

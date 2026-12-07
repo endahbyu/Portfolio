@@ -6,7 +6,7 @@
  * the title is visually hidden for assistive tech. Not pinned: native horizontal scroll
  * with snap, drag with a mouse, Tab moves card to card. Last card: "All work →".
  * Desktop: a label with the project title follows the cursor over a card.
- * Placeholder: no cover yet → device mockup per type (phone = UI/UX, spread = editorial,
+ * Placeholder: no cover yet → device mockup per type (phone = UI/UX, spread = graphic,
  * browser = tagged "web").
  */
 import { Image } from 'astro:assets';
@@ -14,7 +14,7 @@ import { getFeaturedProjects } from '@/lib/projects';
 import { withBase } from '@/lib/url';
 import { DISCIPLINES, DISCIPLINE_LABEL } from '@/consts';
 
-// Interleave disciplines (UI/UX → Web → Editorial → …) so the row alternates phone,
+// Interleave disciplines (UI/UX → Web → Graphic → …) so the row alternates phone,
 // browser and spread instead of clustering one kind together.
 const featured = await getFeaturedProjects();
 const queues = DISCIPLINES.map((d) => featured.filter((p) => p.data.discipline === d));

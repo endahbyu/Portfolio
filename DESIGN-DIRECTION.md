@@ -1,6 +1,6 @@
 # Portfolio — Design Direction
 
-> Dokumen acuan untuk portfolio UI/UX + editorial design milik Endah Liyusliha.
+> Dokumen acuan untuk portfolio UI/UX + graphic design milik Endah Liyusliha.
 > Semua keputusan desain dan teknis merujuk ke sini. Update dokumen ini kalau ada keputusan baru.
 > Versi ini hasil sesi brainstorming 2026-12-02 dan menggantikan konsep "Sketchbook monokrom".
 

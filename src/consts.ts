@@ -1,7 +1,7 @@
 // Metadata global situs — edit di sini, dipakai di seluruh halaman.
 export const SITE = {
   title: 'Endah',
-  description: 'Editorial & UI/UX designer — selected work and case studies.',
+  description: 'Graphic & UI/UX designer — selected work and case studies.',
   author: 'Endah',
   locale: 'en_GB',
 };
@@ -38,5 +38,5 @@ export type Discipline = (typeof DISCIPLINES)[number];
 export const DISCIPLINE_LABEL: Record<Discipline, string> = {
   'ui-ux': 'UI/UX Design',
   web: 'Web Design',
-  editorial: 'Editorial Design',
+  editorial: 'Graphic Design',
 };

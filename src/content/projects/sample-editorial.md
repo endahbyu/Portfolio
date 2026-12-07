@@ -1,6 +1,6 @@
 ---
-title: Sample Editorial Project
-summary: Placeholder case study — ganti dengan project editorial pertama kamu.
+title: Sample Graphic Project
+summary: Placeholder case study — ganti dengan project graphic design pertama kamu.
 discipline: editorial
 year: 2026
 client: Client Name

@@ -3,11 +3,13 @@
  * Page transition: block reveal (after the "block-reveal-page-transition" reference,
  * rebuilt without GSAP/React). The viewport is tiled with module-sized squares
  * (--size-module: 120px desktop, 60px mobile), mostly black with yellow/orange accents.
- * On an internal link click the squares pop in at random (~0.3s), the browser navigates (full page
- * load, no client router), and the next page starts covered and pops them out again.
+ * On an internal link click the squares sweep in as a jittered wave from the click point
+ * (~0.45s, transform + opacity, strong ease-out), the browser navigates (full page load,
+ * no client router), and the next page starts covered and sweeps them out from the same
+ * point. Hovered links are prefetched so the next page is ready when the cover lands.
  *
- * - Colour pattern is seeded and kept in sessionStorage, so the same blocks that
- *   covered the old page uncover the new one.
+ * - Colour pattern and wave origin are kept in sessionStorage, so the same blocks
+ *   that covered the old page uncover the new one.
  * - Skipped: modified clicks, target/_blank, downloads, other origins, same-page
  *   hashes, non-HTML files, and links whose click was already handled (About toggle).
  * - Reduced motion: no blocks; a 150ms cross-document view-transition crossfade instead.
@@ -28,10 +30,18 @@ const base = import.meta.env.BASE_URL;
     const BASE = 'var(--color-bg-inverse)';
     const ACCENTS = ['var(--color-block-1)', 'var(--color-block-2)', 'var(--color-block-3)'];
     const ACCENT_RATIO = 0.1;
-    const STAGGER = 300; // ms spread across all blocks (reference used 0.5s; faster on request)
-    const HOLD = 150; // ms the new page stays covered before uncovering (reference: 0.3s)
+    // Motion: blocks travel as a wave from the click point (spatial origin) with a little
+    // jitter so it still reads as pixels, each one settling with a strong ease-out.
+    const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    const BLOCK_IN = 180; // ms per block while covering
+    const BLOCK_OUT = 220; // ms per block while uncovering
+    const WAVE = 200; // ms from the first block to the farthest one
+    const JITTER = 70; // ms of random offset on top of the wave
+    const HOLD = 120; // ms the new page stays covered before the wave starts
     let blocks = [];
     let seed = 0;
+    let ox = 0.5;
+    let oy = 0.5;
 
     const rand = (s) => () => {
       s |= 0;
@@ -52,31 +62,57 @@ const base = import.meta.env.BASE_URL;
         for (let c = 0; c < cols; c++) {
           const b = document.createElement('i');
           b.style.cssText = `left:${c * size}px;top:${r * size}px;width:${size}px;height:${size}px;background:${pick() < ACCENT_RATIO ? ACCENTS[Math.floor(pick() * ACCENTS.length)] : BASE};opacity:${covered ? 1 : 0}`;
+          b._cx = (c + 0.5) * size;
+          b._cy = (r + 0.5) * size;
           root.appendChild(b);
           blocks.push(b);
         }
       }
     };
 
-    // Random order, each block flips in 40ms (reference: duration 0.05, from: random).
-    const flip = (to, done) => {
-      let last = 0;
-      for (const b of blocks) {
-        const d = Math.random() * STAGGER;
-        last = Math.max(last, d);
-        b.style.transitionDelay = `${d}ms`;
-        b.style.opacity = to;
-      }
-      if (done) setTimeout(done, last + 50);
+    // Delay per block: distance from the origin, normalised to WAVE, plus jitter.
+    const delays = (extra = 0) => {
+      const x = ox * innerWidth;
+      const y = oy * innerHeight;
+      const far = Math.max(
+        ...[
+          [0, 0],
+          [innerWidth, 0],
+          [0, innerHeight],
+          [innerWidth, innerHeight],
+        ].map(([cx, cy]) => Math.hypot(cx - x, cy - y)),
+      );
+      return blocks.map((b) => extra + (Math.hypot(b._cx - x, b._cy - y) / far) * WAVE + Math.random() * JITTER);
     };
 
-    const uncover = () => {
-      if (!root.hasAttribute('data-covered')) return;
-      flip(0, () => {
+    // WAAPI on transform + opacity: compositor-driven once started, so a busy main
+    // thread on the next page (e.g. the WebGL globe booting) does not stall the wave.
+    const animate = (show, extra = 0) => {
+      const ds = delays(extra);
+      const frames = show
+        ? [
+            { opacity: 0, transform: 'scale(0.85)' },
+            { opacity: 1, transform: 'scale(1)' },
+          ]
+        : [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(0.85)' },
+          ];
+      const duration = show ? BLOCK_IN : BLOCK_OUT;
+      blocks.forEach((b, i) => b.animate(frames, { duration, delay: ds[i], easing: EASE, fill: 'forwards' }));
+      return Math.max(...ds) + duration;
+    };
+
+    let lifted = false;
+    const uncover = (extra = 0) => {
+      if (lifted || !root.hasAttribute('data-covered')) return;
+      lifted = true;
+      const total = animate(false, extra);
+      setTimeout(() => {
         root.removeAttribute('data-covered');
         root.replaceChildren();
         blocks = [];
-      });
+      }, total + 20);
     };
 
     // ---- enter: a page reached through the transition starts covered ----
@@ -86,13 +122,18 @@ const base = import.meta.env.BASE_URL;
       sessionStorage.removeItem(KEY);
     } catch {}
     if (incoming && !reduce.matches) {
-      seed = Number(incoming) || 1;
+      const [s0, x0, y0] = incoming.split(',').map(Number);
+      seed = s0 || 1;
+      ox = Number.isFinite(x0) ? x0 : 0.5;
+      oy = Number.isFinite(y0) ? y0 : 0.5;
       root.setAttribute('data-covered', '');
       build(true);
-      const go = () => setTimeout(uncover, HOLD);
+      // Schedule the whole uncover up front (HOLD as the delay) as soon as the DOM is
+      // parsed, before heavier page scripts start.
+      const go = () => uncover(HOLD);
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
       else go();
-      setTimeout(uncover, 2500);
+      setTimeout(() => uncover(0), 2500);
     }
 
     addEventListener('pageshow', (e) => {
@@ -102,31 +143,59 @@ const base = import.meta.env.BASE_URL;
       blocks = [];
     });
 
-    // ---- leave: cover, then navigate ----
+    // ---- links we handle ----
+    const target = (a) => {
+      if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return null;
+      if (a.hasAttribute('data-no-transition') || a.hasAttribute('data-about-toggle')) return null;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || !url.pathname.startsWith(base)) return null;
+      if (/\.(pdf|xml|txt|zip|png|jpe?g|svg|webp)$/i.test(url.pathname)) return null;
+      if (url.pathname === location.pathname && url.search === location.search) return null;
+      return url;
+    };
+
+    // Prefetch on hover/touch so the next page is ready by the time the cover lands.
+    const fetched = new Set();
+    const prefetch = (e) => {
+      const url = target(e.target instanceof Element ? e.target.closest('a[href]') : null);
+      if (!url || fetched.has(url.pathname)) return;
+      fetched.add(url.pathname);
+      const l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.href = url.pathname;
+      document.head.appendChild(l);
+    };
+    document.addEventListener('pointerover', prefetch, { passive: true });
+    document.addEventListener('touchstart', prefetch, { passive: true });
+    document.addEventListener('focusin', prefetch);
+
+    // ---- leave: cover from the click point, then navigate ----
     document.addEventListener('click', (e) => {
       if (reduce.matches || e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
-      if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
-      if (a.hasAttribute('data-no-transition')) return;
-      const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || !url.pathname.startsWith(base)) return;
-      if (/\.(pdf|xml|txt|zip|png|jpe?g|svg|webp)$/i.test(url.pathname)) return;
-      if (url.pathname === location.pathname && url.search === location.search) return;
+      const url = target(a);
+      if (!url) return;
 
       e.preventDefault();
+      // Keyboard activation has no pointer position: start from the link itself.
+      const r = a.getBoundingClientRect();
+      const px = e.detail ? e.clientX : r.left + r.width / 2;
+      const py = e.detail ? e.clientY : r.top + r.height / 2;
+      ox = Math.min(1, Math.max(0, px / innerWidth));
+      oy = Math.min(1, Math.max(0, py / innerHeight));
       seed = (Math.random() * 2 ** 31) | 0;
       try {
-        sessionStorage.setItem(KEY, String(seed));
+        sessionStorage.setItem(KEY, `${seed},${ox.toFixed(3)},${oy.toFixed(3)}`);
       } catch {}
       root.setAttribute('data-covered', '');
       build(false);
-      root.getBoundingClientRect(); // commit opacity 0 before flipping
-      flip(1, () => location.assign(url.href));
+      const total = animate(true);
+      setTimeout(() => location.assign(url.href), total);
     });
 
     addEventListener('resize', () => {
-      if (!root.hasAttribute('data-covered')) return;
+      if (!root.hasAttribute('data-covered') || lifted) return;
       build(true);
     });
   })();
@@ -148,7 +217,7 @@ const base = import.meta.env.BASE_URL;
   .pt i {
     position: absolute;
     display: block;
-    transition: opacity 40ms ease-in-out;
+    will-change: transform, opacity;
   }
 
   /* Reduced motion: no blocks, a short crossfade between pages where supported. */

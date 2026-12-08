@@ -15,16 +15,14 @@ const { width = 160, class: className, label } = Astro.props;
 
 const uid = `m${Math.random().toString(36).slice(2, 7)}`;
 const svg = raw
-  // drop the black frame and the solid LOGO block behind the drawing
-  .replace(/<rect width="120" height="48" fill="#000"\/>/, '')
-  .replace(/<rect id="LOGO"[^>]*\/>/, '')
-  .replace(/fill:#f25a1f/g, 'fill:none')
+  // drop the orange block behind the drawing (the nav logo keeps it)
+  .replace(/<rect\b[^>]*\/>/g, '')
   .replace(/fill:#fff/g, 'fill:var(--color-bg-default)')
   .replace(/stroke:#000/g, 'stroke:currentColor')
   // unique ids so several copies can share a page
   .replace(/id="([^"]+)"/g, `id="${uid}-$1"`)
   .replace(/url\(#([^)]+)\)/g, `url(#${uid}-$1)`)
-  .replace(/^<svg width="120" height="48"/, `<svg width="${width}" height="${Math.round((width * 48) / 120)}"`)
+  .replace(/^<svg width="\d+" height="\d+"/, `<svg width="${width}" height="${Math.round((width * 86) / 120)}"`)
   .replace(/^<svg /, label ? `<svg role="img" aria-label="${label}" ` : '<svg aria-hidden="true" ');
 ---
 

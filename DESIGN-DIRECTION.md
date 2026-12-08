@@ -203,6 +203,8 @@ Load via **Astro Fonts API** (`fonts` di `astro.config.mjs` + komponen `<Font />
 | **Footer grid + wordmark** | heronaiapp.com, paper.design/mono | Grid sel (statement, Pages, Elsewhere, Based in, New project, Say hello, mascot), lalu wordmark "design" bergaya konstruksi glyph: anchor, handle Bézier, garis metrik, bayangan halftone oranye. Anchor bisa di-drag dan memantul kembali. Band oranye bergaris dihapus. |
 | **Mascot** | — | Lihat bagian 5. |
 
+**Figma ↔ code (sinkron 2026-12-08).** Code adalah sumber; Figma mengikuti. Komponen di page *Components*: **Navbar** (77px, logo oranye + mascot, 4 *Nav Item*, spacer, jam Geist Mono 20px + caption 10px, CTA hitam), **Nav Item** (sel 76px, label Geist Mono 14px caps, tick sudut 8px; state Default / Current / Hover), **Button** dan text style *Label/Button* (Geist Mono 14px caps, tracking 4%). Page *Home* berisi frame: Home desktop, About panel, Work globe / focus / picker, **404**, **Case study (template)** dan **Work mobile bento (390)**. Grid kertas Contact di Figma 24×24, sama dengan code.
+
 ---
 
 ## 5. Mascot
